@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ext
-// @version      5.5.1
-// @description  Loads the ext scripts on the Selfeed game page (CSP-safe).
+// @version      5.5.2
+// @description  Loads the ext scripts on the Selfeed game page (CSP-safe, hooks WebSocket early).
 // @match        *://selfeedtest.duckdns.org/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
@@ -34,32 +34,32 @@
     "if(document.readyState!=='loading'){document.addEventListener=function(t,f,o){if(t==='DOMContentLoaded'){setTimeout(function(){f.call(document,new Event(t));});return;}return add.call(this,t,f,o);};}" +
     "})();";
 
-  function get(url) {
-    return new Promise(function (res, rej) {
-      if (!xhr) return rej(new Error("no GM_xmlhttpRequest grant"));
-      xhr({
-        method: "GET",
-        url: url,
-        onload: function (r) {
-          r.status >= 200 && r.status < 300 ? res(r.responseText) : rej(new Error(url + " HTTP " + r.status));
-        },
-        onerror: function () {
-          rej(new Error("network error " + url));
-        },
-      });
+  function getSync(url) {
+    if (!xhr) throw new Error("no GM_xmlhttpRequest grant");
+    let text = null,
+      status = 0;
+    const ret = xhr({
+      method: "GET",
+      url: url,
+      synchronous: true,
+      onload: function (r) {
+        text = r.responseText;
+        status = r.status;
+      },
     });
+    if (text == null && ret && typeof ret.responseText === "string") {
+      text = ret.responseText;
+      status = ret.status;
+    }
+    if (text != null && status >= 200 && status < 300) return text;
+    throw new Error(url + " HTTP " + status);
   }
 
-  Promise.all(
-    FILES.map(function (f) {
-      return get(BASE + "/" + f);
-    })
-  )
-    .then(function (codes) {
-      W.eval(PRELUDE + "\n" + codes.join("\n;\n"));
-      (W.console || console).log("[ext] loaded");
-    })
-    .catch(function (e) {
-      (W.console || console).error("[ext] load failed", e);
-    });
+  try {
+    const codes = FILES.map(getSync);
+    W.eval(PRELUDE + "\n" + codes.join("\n;\n"));
+    (W.console || console).log("[ext] loaded");
+  } catch (e) {
+    (W.console || console).error("[ext] load failed", e);
+  }
 })();
