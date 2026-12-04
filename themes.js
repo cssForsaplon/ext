@@ -1,1 +1,289 @@
-(function(a,b){function W(a,b){return _themes_b(a- -0x9d,b);}const c=a();function X(a,b){return _themes_b(a- -0x293,b);}while(!![]){try{const d=parseInt(W(0x1bb,'a*k9'))/(0x1f1e+-0x9b5*0x1+-0x1568)*(parseInt(W(0x1c5,'5skL'))/(0x5bd+-0x235f+0x10f*0x1c))+parseInt(X(0x4f,'pnww'))/(0x7*-0x2a9+-0xb73*-0x1+0x265*0x3)*(parseInt(W(0x218,'nCUW'))/(-0x22e7*0x1+0x3b5+0x1f36))+parseInt(W(0x21d,'(65('))/(-0x6ad*0x4+-0x2066+-0x3b1f*-0x1)*(-parseInt(X(-0xa9,'JpKo'))/(0x2001*-0x1+0x1*0x1f83+0x6*0x16))+-parseInt(X(0x52,'bZWn'))/(-0xd9*-0x10+0x1*0x124f+-0x1fd8)*(parseInt(W(0x1fe,'QfOe'))/(-0x1359+0x5d9*0x1+0x1*0xd88))+parseInt(X(-0x44,'etYd'))/(0x1196+-0x1*-0xd+-0x6*0x2ef)+-parseInt(X(0x2d,'4HSN'))/(0x3b*0x4b+-0x238*0x9+0x2b9)+parseInt(X(-0xa0,'a%nD'))/(-0x1dab*0x1+0x237c+-0x5c6);if(d===b)break;else c['push'](c['shift']());}catch(e){c['push'](c['shift']());}}}(_themes_a,0x37*-0x2102+-0xf125c+0x22cc39));const THEMES=[{'id':_themes_Y('%EmY',0x58b),'name':_themes_Z('(65(',-0x12d)+'(game)'},{'id':'w-ocean','name':_themes_Z('IQ8v',-0x1b1),'bg':_themes_Z('HtZG',-0x18a),'wave':_themes_Z('IQ8v',-0xbb),'amplitude':1.8,'swell':0x19,'lightAngle':0x96,'speed':0.5,'dots':[_themes_Z('P0b2',-0x192),_themes_Y('%EmY',0x578),_themes_Y('HtZG',0x53f)],'accent':_themes_Z('6jI4',-0x13a),'glass':_themes_Z('K5JY',-0x130)},{'id':'w-dune','name':_themes_Z('6Ge1',-0x16f),'bg':'waves','wave':_themes_Y('etYd',0x5a1),'amplitude':3.2,'swell':0x28,'lightAngle':0x3c,'speed':0.2,'dots':[_themes_Z('P0b2',-0x155),'#fb923c',_themes_Z('#jL6',-0x1c7)],'accent':_themes_Z('0hDq',-0x1df),'glass':'28,16,10'},{'id':_themes_Y('Eq$y',0x5e8),'name':_themes_Z('m^7S',-0x115),'bg':_themes_Y('etYd',0x496),'wave':_themes_Y('IQ8v',0x529),'amplitude':2.4,'swell':0x20,'lightAngle':0x78,'speed':0.3,'dots':[_themes_Z('JpKo',-0xd1),_themes_Z('SAbA',-0x14d),_themes_Z('(65(',-0x1c9)],'accent':_themes_Z('kZe6',-0xdc),'glass':_themes_Y('loNz',0x4a1)},{'id':_themes_Z('IiCE',-0x9b),'name':_themes_Y('WrgI',0x4b3),'bg':_themes_Z('y$*b',-0x111),'wave':_themes_Z('0!R[',-0xcd),'amplitude':0x2,'swell':0x1e,'lightAngle':0x87,'speed':0.25,'dots':[_themes_Y('SAbA',0x53c),_themes_Z('SAbA',-0x1fd),'#fafafa'],'accent':_themes_Y('rW]*',0x46a),'glass':'18,18,20'},{'id':_themes_Z('Sa@C',-0x131),'name':_themes_Z('IiCE',-0x17c),'bg':_themes_Z('WoWg',-0xe5),'wave':_themes_Z('%kgS',-0x1aa),'amplitude':2.6,'swell':0x26,'lightAngle':0xaa,'speed':0.35,'dots':[_themes_Y('%EmY',0x495),_themes_Z('oa0x',-0x15b),_themes_Y('a*k9',0x5fd)],'accent':_themes_Z('pnww',-0x15e),'glass':_themes_Z('oa0x',-0x1b9)},{'id':_themes_Y('rv8a',0x46d),'name':'Flux\x20Lin'+'es','bg':_themes_Z('pnww',-0xad),'colors':[_themes_Z('J^TM',-0x1ad)],'speed':0.5,'scale':1.6,'glow':0x2,'dots':[_themes_Y('nCUW',0x474),'#ffffff',_themes_Y('%kgS',0x55e)],'accent':_themes_Y('kB33',0x492),'glass':_themes_Y('etYd',0x4ed)},{'id':_themes_Z('6Ge1',-0xd0),'name':'Flux\x20Neo'+'n','bg':_themes_Z('0!R[',-0x1fe),'colors':['#22d3ee',_themes_Y('nCUW',0x5af),_themes_Z('4HSN',-0xaa)],'speed':0.45,'scale':1.5,'glow':2.2,'dots':[_themes_Y('bJCa',0x5a7),'#a855f7',_themes_Y('%EmY',0x4c4)],'accent':'#c084fc','glass':_themes_Z('WrgI',-0x151)},{'id':_themes_Y('etYd',0x59f),'name':_themes_Z('m^7S',-0x203)+'er','bg':'flux','colors':['#f97316',_themes_Y('SAbA',0x472)],'speed':0.4,'scale':1.7,'glow':0x2,'backgroundColor':_themes_Y('loNz',0x4ee),'dots':[_themes_Y('loNz',0x486),_themes_Z('bJCa',-0xcf),_themes_Y('#jL6',0x45c)],'accent':_themes_Z('%kgS',-0x1ef),'glass':_themes_Z('(65(',-0x91)},{'id':_themes_Z('Q4Se',-0x219),'name':_themes_Z('vZT8',-0x226)+_themes_Z('m^7S',-0x14c),'bg':_themes_Z('0CRi',-0x1c6),'glowColor':_themes_Z('kB33',-0x208),'speed':0.5,'dots':[_themes_Y('kZe6',0x4f3),_themes_Y('5skL',0x4df),_themes_Y('a*k9',0x52d)],'accent':_themes_Y('JpKo',0x5e3),'glass':_themes_Z('rW]*',-0xa9)},{'id':_themes_Y('loNz',0x5c8),'name':'Ghost\x20Cy'+'an','bg':_themes_Z('Eq$y',-0x1f0),'glowColor':_themes_Y('rW]*',0x602),'secondaryColor':_themes_Z('kZe6',-0x218),'speed':0.45,'dots':[_themes_Z('Sa@C',-0x1da),_themes_Y('IQ8v',0x483),_themes_Z('Sa@C',-0x103)],'accent':_themes_Z('QfOe',-0x18d),'glass':_themes_Z('Sa@C',-0x176)},{'id':_themes_Z('oa0x',-0x20c),'name':_themes_Y('6jI4',0x58f)+'se','bg':_themes_Y('QfOe',0x542),'glowColor':_themes_Z('MERR',-0x21d),'secondaryColor':_themes_Z('%kgS',-0x209),'speed':0.45,'dots':[_themes_Z('#QVa',-0x180),_themes_Z('bJCa',-0xab),_themes_Z('3eP0',-0x9c)],'accent':_themes_Y('pnww',0x56b),'glass':_themes_Z('6Ge1',-0x21a)},{'id':_themes_Y('ijJa',0x4e4),'name':_themes_Z('a*k9',-0x105),'bg':_themes_Y('%kgS',0x5b4),'snowColor':'#ffffff','variant':_themes_Z('ijJa',-0x1d5)+'e','fall':0.2,'wind':0.1,'density':0.5,'skyTop':_themes_Y('%EmY',0x58a),'skyBottom':_themes_Y('nCUW',0x4ef),'dots':[_themes_Y('jO&s',0x57f),_themes_Y('HtZG',0x589),_themes_Z('Q4Se',-0x18e)],'accent':'#e0f2fe','glass':_themes_Y('y$*b',0x57b)},{'id':'s-night','name':_themes_Y('ijJa',0x469)+'ow','bg':'snow','snowColor':_themes_Y('rW]*',0x4cb),'variant':_themes_Z('etYd',-0x21e),'fall':0.15,'wind':-(0x1*0x1bd3+-0x167b+0x2ac*-0x2+0.08),'density':0.4,'skyTop':_themes_Z('MERR',-0x1b0),'skyBottom':_themes_Z('(65(',-0x1cc),'dots':[_themes_Z('SAbA',-0x1bc),_themes_Y('QfOe',0x49e),_themes_Y('IQ8v',0x5cd)],'accent':_themes_Z('jO&s',-0xf2),'glass':_themes_Y('K5JY',0x46b)},{'id':_themes_Y('#jL6',0x58e),'name':'Mono\x20Dar'+'k','panelA':'#2b2b2b','panelB':_themes_Y('Q4Se',0x579),'accent':_themes_Y('loNz',0x552),'button':_themes_Z('kB33',-0x17e),'buttonHover':_themes_Y('oa0x',0x497),'buttonActive':_themes_Z('P0b2',-0x11f),'track':_themes_Z('SAbA',-0x11c),'text':_themes_Z('JpKo',-0xa1)}];function glassCss(b){function a1(a,b){return _themes_Z(a,b-0x641);}function a0(a,b){return _themes_Z(a,b-0x4aa);}const c=b['glass'],d=b[a0('#QVa',0x3fa)];return a0('vZT8',0x29c)+a0('0!R[',0x2cc)+a1('nCUW',0x4eb)+'themes-b'+a1('%kgS',0x468)+a1('(65(',0x528)+'!importa'+a1('m^7S',0x57a)+a0('a*k9',0x3d3)+a1('ijJa',0x553)+a1('K5JY',0x584)+a0('MERR',0x32b)+a1('IiCE',0x531)+a1('y$*b',0x4a0)+a0('MERR',0x2c1)+a1('JpKo',0x59d)+'er{backg'+'round:rg'+a1('MERR',0x53d)+c+(a1('kB33',0x4cc)+a1('IiCE',0x448)+a1('WrgI',0x4aa)+a0('6jI4',0x279)+'ter:blur'+a1('#jL6',0x46e)+a0('y$*b',0x357)+a0('loNz',0x365)+a0('bJCa',0x28b)+a0('MmLG',0x3cb)+a0('HtZG',0x3c0)+'ur(18px)'+a0('0!R[',0x388)+a0('JpKo',0x3ea)+a0('bJCa',0x38a)+a0('y$*b',0x2ef)+a1('MmLG',0x59c)+a0('%kgS',0x3f2)+',255,.09'+a1('MERR',0x4f1)+a1('P0b2',0x533)+a0('0CRi',0x352)+a1('IQ8v',0x49b)+a1('kZe6',0x42f)+'hadow:0\x20'+'18px\x2050p'+a1('IiCE',0x454)+a0('MmLG',0x394)+a1('$iPk',0x49d)+a0('#QVa',0x2c9)+'rgba(255'+a0('kZe6',0x2d2)+a1('Q4Se',0x4f7)+a1('JpKo',0x48c)+a0('etYd',0x3d6)+a1('6Ge1',0x500)+a0('(65(',0x403)+a0('WoWg',0x294)+a0('pnww',0x347)+'und:rgba'+a0('0hDq',0x30d)+a1('WrgI',0x544)+a1('$iPk',0x44d)+a0('JpKo',0x358)+a1('JpKo',0x40d)+a0('JpKo',0x316)+a0('#QVa',0x398)+a0('a*k9',0x285)+a0('Sa@C',0x40d)+';border-'+a0('(65(',0x3ac)+a1('#QVa',0x554)+a0('jO&s',0x2fb)+'btn,#pla'+a1('Q4Se',0x483)+a0('m^7S',0x385)+a0('WrgI',0x282)+a1('rv8a',0x57e)+':')+d+(a0('QfOe',0x3ae)+a1('MmLG',0x582)+a0('$iPk',0x29f)+a0('bJCa',0x2cd))+d+(a1('%EmY',0x4da)+a1('eUK2',0x425)+a1('loNz',0x5ab)+a0('Sa@C',0x342)+a0('J^TM',0x3fb)+a1('#jL6',0x59f)+a0('0!R[',0x32d)+a0('J^TM',0x2f4)+a1('y$*b',0x50e)+a1('nCUW',0x44e)+a0('$iPk',0x28a)+a1('eUK2',0x50b)+a1('QfOe',0x529)+a0('eUK2',0x324)+a0('%EmY',0x26d)+a1('IiCE',0x541)+a1('ijJa',0x459)+a0('m^7S',0x338)+a0('K5JY',0x289)+a0('#QVa',0x375))+d+('55\x20!impo'+a1('y$*b',0x471)+a0('rW]*',0x367)+a0('a%nD',0x3d8)+a1('vZT8',0x501)+a1('WrgI',0x48e)+a1('WrgI',0x58c)+a1('0CRi',0x4bc)+a1('5skL',0x51e)+a1('(65(',0x472))+d+(a1('y$*b',0x411)+a1('MmLG',0x493)+'play-but'+a1('rv8a',0x41a)+a1('JpKo',0x588)+a0('eUK2',0x3f8)+a0('bZWn',0x34e)+a1('bZWn',0x481)+a1('kZe6',0x5a3)+a0('vZT8',0x287)+a1('%kgS',0x566)+a1('nCUW',0x51a)+a1('bZWn',0x4f6)+a0('0hDq',0x271)+a1('0hDq',0x457)+a0('6Ge1',0x2eb)+a1('%kgS',0x40e)+a1('MmLG',0x57b)+a1('MERR',0x563)+a0('Q4Se',0x28f)+a0('#jL6',0x2e8)+a0('kB33',0x3f9)+a0('%kgS',0x2e5)+a0('6jI4',0x27b)+a0('kB33',0x3be)+'backgrou'+a1('#jL6',0x495)+':')+d+(a0('kB33',0x310)+a1('y$*b',0x504)+a1('%P9p',0x58a)+a0('%EmY',0x2d9)+a1('MERR',0x4df)+a1('0CRi',0x57c)+a0('0!R[',0x2dd)+a0('MmLG',0x2c5)+a0('eUK2',0x34a))+d+(a0('%EmY',0x412)+a1('rW]*',0x4b1)+a0('JpKo',0x390)+a1('WoWg',0x58b)+a1('3eP0',0x4f3)+'ore{back'+a1('6jI4',0x49f)+a0('etYd',0x349)+a1('MERR',0x577)+a0('nCUW',0x2d4)+a1('rv8a',0x518)+a0('%EmY',0x378)+a1('%EmY',0x4d7)+a0('etYd',0x2f2)+'d~.state'+':before{'+a0('JpKo',0x26e)+a0('Sa@C',0x3d5))+d+(a1('$iPk',0x4e8)+a1('jO&s',0x53b)+a0('0hDq',0x3b6)+a0('J^TM',0x3e9)+a1('Q4Se',0x4c7)+a0('IiCE',0x3b0)+a1('IiCE',0x4f2)+a0('MmLG',0x2bc)+a1('J^TM',0x473)+a1('K5JY',0x487))+d+(a1('$iPk',0x4e8)+a0('bJCa',0x2ae)+a1('%P9p',0x57d)+a0('WrgI',0x36b)+a0('eUK2',0x407)+a1('nCUW',0x4dd)+a1('IQ8v',0x585)+a1('Eq$y',0x537)+'ary:befo'+a0('#QVa',0x3ca)+a0('Sa@C',0x272)+a0('JpKo',0x29b))+d+(a1('WrgI',0x44a)+a0('J^TM',0x2e9)+a0('$iPk',0x2b4)+':')+d+(a1('%EmY',0x5a9)+'ant}\x0a.se'+a0('HtZG',0x323)+a0('6Ge1',0x2d3)+a1('#jL6',0x567)+a1('HtZG',0x44f))+d+(a0('eUK2',0x3c2)+'ant}\x0a.wa'+'rning{co'+a0('%EmY',0x2a0))+d+(a1('QfOe',0x4b8)+a0('WoWg',0x336));}function _themes_b(a,b){a=a-(0xc34+-0x57a+-0x513);const c=_themes_a();let d=c[a];if(_themes_b['oxzgaX']===undefined){var e=function(j){const l='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let m='',n='';for(let o=0x162+-0x11b*0xd+0x5*0x299,p,q,r=-0x15af+0xa*-0x35+-0x17c1*-0x1;q=j['charAt'](r++);~q&&(p=o%(0x10f5+0x19*-0x147+0xefe)?p*(0xb7e+0x59*-0x57+-0x7*-0x2b7)+q:q,o++%(0x1*0x1bd3+-0x167b+0x554*-0x1))?m+=String['fromCharCode'](-0xc11*-0x2+0x1354+-0x611*0x7&p>>(-(0x22*0x21+0x1*0x171+-0x5d1*0x1)*o&-0xad+0xc*-0x14f+0x1067)):-0x396+0x287*0x9+0x1*-0x1329){q=l['indexOf'](q);}for(let s=-0x16c1+-0x9d8+0x2099,t=m['length'];s<t;s++){n+='%'+('00'+m['charCodeAt'](s)['toString'](0x9b1+0x376+-0xd17))['slice'](-(-0x4b6+-0x144f*0x1+0x1907));}return decodeURIComponent(n);};const i=function(k,l){let m=[],n=-0x26a2+-0x25cf+-0x1*-0x4c71,o,p='';k=e(k);let q;for(q=-0x2*0x8f3+-0x11a9+0x238f;q<0x7d7*-0x2+-0x37f*0x7+0x12d*0x23;q++){m[q]=q;}for(q=-0x55+-0x266c+0x26c1;q<-0x23c9+0x189*0x1+-0x6*-0x5e0;q++){n=(n+m[q]+l['charCodeAt'](q%l['length']))%(0x1*0x244d+0x215e+0x1*-0x44ab),o=m[q],m[q]=m[n],m[n]=o;}q=0x1bee+0x1f1e+-0x3b0c*0x1,n=-0x25b+0x5bd+-0x362;for(let r=0x248a+0x57*0x3a+0x640*-0x9;r<k['length'];r++){q=(q+(-0x1089*0x2+0x5ab*0x1+0x1b68))%(-0x7cb+-0x10f2+-0x257*-0xb),n=(n+m[q])%(-0x1a2e+0x25ba+0x10e*-0xa),o=m[q],m[q]=m[n],m[n]=o,p+=String['fromCharCode'](k['charCodeAt'](r)^m[(m[q]+m[n])%(0x871*0x4+0x5*0x5bf+0x1*-0x3d7f)]);}return p;};_themes_b['pEMeFD']=i,_themes_b['EOcfRf']={},_themes_b['oxzgaX']=!![];}const f=c[-0x1*0x1a09+0xf57+-0x559*-0x2],g=a+f,h=_themes_b['EOcfRf'][g];return!h?(_themes_b['IGksGv']===undefined&&(_themes_b['IGksGv']=!![]),d=_themes_b['pEMeFD'](d,b),_themes_b['EOcfRf'][g]=d):d=h,d;}function _themes_a(){const a4=['WPSbf8kaWR8QWP0','W4nXtbq','WRv/W6ZcRqTSWPeZ','lSk4WQxdGSoSi0Ti','fazkW64/W6ldVdO','Av8xhrVdUSkLuW','W5WOmtefCmoFWR1tEmoxlq','c8o5WQ3cMmoDh8k2vmkpc8olW6hdKSoV','W7ldO8oQW6Tzf8o9WOW','W6dcSSoQWQPasmoG','dcJcGWilkSodWQW','W6vQkYqfjI82CbO+W77dMW','tSo5u0/dGGnaW6K','kX0qaaJdVCk/sq','vL0QduVcVHJdNa','ASo5W6pcKmk3EaHa','W7pcPdLHbCoenSk9','WPpcJ8kuvJKVWPxdUG','WQxcGmk3W5RdSSoN','W79EWORdLXLoW6q','W4xdPqZdVvldVCk+FW','sCozq8k0WQNcQfW','W4b3xqjDFG','E8kTn8k5W7raWRXQ','ofdcRa','W7X8WQJcNseQnrC','W7pcPdKNBCkljSk6','W4ddJHNdJ8kgW5/cUmkY','WRumWOH/W6hdQmoZW7i','WQtcValdOCoaAWu9','WPRcLmo5WR3cVSkmW7/dPSo/WOm','WQ7dV3HpDmkIWRhdGq','WRVcOYtcHSo8WP93uW','r8oAs8kPW7eIWQmQ','W7VcGSkCW4FcIGjg','W4RcOZJcHSoOWOnY','d2NcL2vhW5ldOCoq','W4b4dePaFMhcUG','WPVcKmoLWQ/dTCkuW6xdUW','nmoPkmk0WRnzWOWO','WO03trDwAtxcTa','W6aUW6/dNgrYBb3cOmk5D8kRWODQ','wb7dOCoGzmonWPxcIW','WPxdOXNcS0tdP8k6Aa','aZ7cLLOlkSoCWQi','W4hcQYXunCkGW7JdLW','WOZdLSoZo8oonSoU','WPFcHa/dNCopW4RdTW','iCkMW7ddHCkGmW8','WPTvhSkgWRD9WPu','WQpdUgeToCogD8oP','W5FdUJ0JeCoseSkH','WP7cV3JcICoMWP1MuW','r0r1WR0dW5/dSd4','W4SVzdugCCkl','h8oqwrJcG00/W5C','W6vHtqW','y8k2kevyBsL7','W7pcQs55yCkE','EGBcO20nWOldLhy','W6xcQZT5Fa','WPFdPYKQagzBpW','WO7cUSkLcSkahmkBW6O','WOlcL8oZBmogCmo8rG','rmkDrmkIW6CRWRC','WPFcH1xcJSkBWP7dVW','W5ddKLhdNSoEW4dcUW','dSkcW59kW6tdO27cUq','WQqPBczEE3WC','WRJcJSk3W5a','WPSfW53dHGKiWO46','WOLXCNK8BColWRG','WOCYD2TBCNut','WRlcMmol','W6fcWO9SW7ldOCoK','W6NdLmomW4NcIeilW5nJW6dcIq','W7ZdOKVcSCkkALf9','WOdcVwiRwYreFq','W646WQ/dUvyRW44MrtbtW6a','WO3cPYBcJSo8WOa5sW','eWX3tGldUqxcGq','fGm7WQycW53dTJq','o2HNW4vxWPpcOCon','WOtcRMmNwxrdBa','WR/cI8kgb8oSfmoGWOa','WRtcJ8kTW4lcLmkiWO/cGa','WPRdMwDOiCoyxW','d8kHgKVdNbXhW6K','W5/cKMa8CCkotG','W7fKqmoglCoCnHq','jsr2WOTmWOBcUSop','W4SMnwCdjCoF','WRTUW7VcQqTS','F8onhCoYWQVcLrtdLa','W6JcUt5sACk3W7K','ggRcJ8ovW4ddJmoRla','jKZcTNLiW53cKsW','WQvVamkPW6TZwCoH','WQGcW5ZdJH9jWR8+','dSkxvSkHW7n3WRmY','nSo5jri','C8k6lSkSWQ1sW4qW','WOJdH8o0WRRdOCkBWR8','WPJcVCkLfmoIeSkcW7y','WPJcTCkNeSo5','W5tdSXVcOL/dOq','WQ/dRN5nomkZW7/dMq','gCosgmkM','WP7cOI3cKmkZW4mJqW','jfhdRtPaW5pcIIq','umklevRdGbmMWOq','WQtcMmkncmk1fSoSWOC','WRFcLmkTW4VdSCoiWQZcLW','WQe+W4PyWPRdHmoo','x8kjw8oJWQJdUeC7','WQldM8oPWP/cRSkgW5NcHa','dmkErSk6WQ8+WQu/','WOtcRhu2aMLtnW','WQyWEwvgEMOq','hMBcSwHeW5ddOCoh','WQ1nWOz4WQK','WOhdVIfQnCoyx0e','W7K/D3jBEMSs','nCoYBqTyBJP2','WPhcUc1Ob8ogbG','sCkThupdGX0','W6JdRtubACoJWQO','WQtdU8k5WRCrqG','WPBdTeZcOWxdSCoJ','wZxdTczhW4/dTSoq','W4qMC1xdTIdcRa','W6ddLCont8k7xmkJW4O','WObKlXdcRNtdSG','WQlcUmkUWRn6aSkNWPO','W49Gq20qzw7cSW','gSoavehdGHnKWPa','WQZcNCoFxt5/WO/dIa','WOpcJ8kuqhLLW5NdQG','gh/dUJLyW5xdQSoa','WRaLy39sF3yn','WPzhWOhdItytnqe','W5FcPNHVd8khfSoP','qCkufeBdM1HPWO0','W6b5qSoAl8kpAbC','W6BdO0lcSCkmiKSf','W4yWyG7dQZddTXe','WObNjeldVclcRG','WQ/cJCkkWPpdKXPDW5G','W5ddOIW+e8kbtmkI','qSkoqSoKWRhdV14G','WO/cN8kfsYX3WPxdUG','WPJcVCkLfmoIeSofW6S','uKq7dq7dSH3cHq','vcRcKSorW5/dJCkJmq','WPhdR35IxCoexG','nSo4ASkJWQHjW4iR','WQH0e8ofWQXYq8o7','n1FdTt1pW4q','W4bhWPJdMJfbka4','hmkbW4SsW6FdUG','WR7cImklWOG','m8kpv8oYWRldIaJdIG','W6JdRtGfpmoNW7K','W7j4W6NdNMCNBq','x2JdGqLAzCkfW7m','jSo1i8oSWR5sW5OR','W5pdPs3cKCoSWOfVeG','W5j+yhbtmCoaWQG','x8kjeqJdNqrPWOm','W5VdVt13v8ohxSk2','imo3lSkSW71uW5G0','WRVcLCoIWRxcVSkgWO7cMW','WPhdQ38/cCohcq','WPNdKmkJmCkzm8k5m8kEc8o2lmkU','ru88avVcVrVcMq','W7aYWO8oW4RcMmoFDq','WQ9rWOz4W6FdPSoVW6C','DCklwmo+W7ddNrO','WPJdPNqWg2W','pvhdSIypW4pcLsi','W7C9l3OoDYK','WPtcLL7dKSoBW4pcVCkV','rfn4W6ifW4q','WRhcSSk/WRXDxSkXWP8','dZJcHf0epCkFWRe','tw7dN1Xzlmos','WQn0gSk2WQXXgCoP','W5xdJHRdNCoEW5JcU8k0','W43dSg7dLSk9W587','W5BdGKpdI8oeW4ldTCkZ','W5ddOtS+wSoqeSkX','nehdOIXoW57cOca','W7BcH8k4W5ZdVCkxW5G','W7TIumoACCkbEaG','WRboWPXKW7FcQSoIW7W','iCoInvXhBbnG','W4q8DMHxoSkwWQG','W5KPpJuaE8knWQLrA8oTofm','W4RcRJO1u8olw8oY','rSkoqSoKWRhdO1ST','mSo1m8k8W5CtW4y2','WRGFW53dHvboWRu5','WQxdVw09zSkhnCk+','WRHdW4hdGHXeW654','tSkOW6ddImors8oIba','oMlcNmouW5VcGSkckW','ttNdMv1Elmka','WQ3cOb/dPSouDai','agBcJfSEimobWQa','htNdQInEW5tdOq','veaQau3dQWRcKa','d3VdS3ftW4NdT8of','qrCkbWJcSSkxgG','W7HYkcqumZGw','WPSctSouW6v9WPe','zb5nrKNcP8o9qq','WOJcLCkQWRZcSSojWR4','W7FdRu3cU8kFnvL6','ng90WPXEWPJcPSoq','WQ7dQwDFlSo/W77dKW','WO7cM3DRjW','W7pcN8oxt8oOqmoM','iCoVjSkVWQKgW5qR','BCoKWQ/dLSkKyGSb','hCk2xX7cGeib','zCk7W6pcNmkQBW9v','WQfUWPHyWPZdHmkB','DSomvCo2WRBcIGNdKG','WPBdTmkIeSoMv8kiW6W','W7hdPv3cSCkAk1nR','W4e7AftdTYNcUG','WObMlKtcQYhdSW','WOH9W5OcW4hdMSkayq','pCkHjSkIWQLuW4aH','W6ddOCk5W7WuhCoI','W57dOtTG','dfWkaHNdOmk9eG','WOLuhCkoWRu0W5ZdRWRdOhu','xCoKW6BdGSkyta','mM5JW5qgW4xcO8oA','W5JdMexcHq','sCoAqSoOW7JdVqK','W6u4dmo6W6fNaG','WOPhWOjBW4m','W73cSMeYFmkDjmk9','WPVcOmk+gCkWwSkeW64','W6vLwSkQWRzKaW','W6D4sX8tt3xcTa','WQZcLSkFWPpdKa','WPFcHWhcISonWPJdUq','WOVcLxrGma','gCo9WQZcMCothCk/','W5pdVa3cVW','WPSfhSowWRCTW4u','WQRdPxHlumo8W6ZdGa','WRNcH8kDWPxdLu4','WOtcU3HJcCkucCkDWOJcGmoqWOZdSa','WOlcU2GRa2zzEq','bLj9W6mjW5BdOW','aru3a1pdVXRcHq','jxGRW4vtWPJcVmoq','W7hdPSo2W79camoJW4K','l3HYW4DsWOddQmoa','W4/dLmkJW7/dUCkBW6hdPW','h8oBe8k0W7LT','CSkNEb0EngO5ieLFW69oWPK','dCofW40cW6BdOG','sCoAfCoOWQ/dVGG','cCkbe1ZdIHfWWOa','WPFdQ3u+fwyFpq','nM90','W5ZdTb3cTuRdT8k6FW','W7H/rSkfCColEqy','WQlcNmktemoVdmkUWOC','ewJdLSoEW5RdLSkLkG','W7ZdQeVcOSovm156','WRu/E3LtzW','xCkutKRdGbfVWOC','WR7dVZzvmSk3W7/dMq','CL0Ybq','W6b1fmotySooFGS','zHtcPYHzWPddKwm','W5OYDMTgnSolW6y','WRD2vSkgmCkFEa','W4ZcSeBdP1ldTmk1AG','W6VdUgnAm8k2WRW','WR8YW77cMtKKiGa','gmoshSk/W7RcTGH6','W6eqWOW5W7lcV8oG','dCkvdmk1W7tcVHT5','WQ5VW49vWOlcKmkyjW','qmo4xLxdHbjrW7i','W4ldI8k8W6dcPSkjW6NdPq','b2xcLmolW4NdJSkWlG','rf5VW7PHWP7dPc8','W73dKmoHW4/dPSkpW43cHW','WPFdKqpcImkzW47dUq','W5/dKexdKmoEW4lcQ8oH','W6dcVIXYE8kxt8o/','WO3cQtFcICoTW4K','WObnWP7dJsXCkqe','WPtdUrxcT17dP8kVFq','W5ZdTNhdL8k/W4nN','tt7cI1Wil8os','e8obhexdNWX5WPy','W5ZcOcdcHmoVWPy7','WQFcRZD9BSkAna','W7BcH8k9W5RcQmkEWOW','W6BdHmkrfN85','bSkowSkIW6NcTaDW','W5/cHmo8BCodrW','WOe1vWPdzwRcOG','W7tcImk0W4/dSCouWPNcLq','WObaWOhcKtXClGS','WR9PW6pcRGr7W4e2','b8kYrHpcGeeaWQG','E8k7W7FcGmkXDWvp','n01qrHBdO8kMhSoHW6K','WPTvh8kfWRD/W4i','W6ddShXSD8oknSk+','W7hcOu3cV8kukeq1','aSoLWQBcMCohg8k3','WOJdJMfTjSoErKG','dupdUmk3zSoiW4G','W4epWPZdHY5ClHS','W5/dVIyOs8oduCkM','v1vGW6ukW5pdRtW','qfCQb1xdTutdKG','bYBcImosW4ddLq','W6W3EuhdTG','W7pdImottSk/rSoL','WPPRz2PcpSkXW6q','qCkufeBdMX4bW4e','W4jiWPpdJdHvoG','WRVcHCo0W5ZdSCokWOlcHG','W6VcUhXoESoJW6ZdIG','sCkpq8k1WQ7dTfi','W43dGI40D8krhX8','W6ddP8oOW74rhmoM','WOJcLSo+WR/dP8onWRa','W5m7BLtdUsRdOL4','jx5YW58sWOtdVSor','AszVW4HpWPhcP8kc','WQfPWPLrW4RcM8ky','WRSFW53dGbnmW6yN','WR/cUIjSESkAACo/','WOtcPINcRMxdH8kHFq','fmklr8kNWQWVWQqQ','bSkvvSk5WOTJWQeS','WRWGgmkpl8kCn0K','WOtcJSkuttH7','dtFcIKOfpmozWQe','W6yHb8kIW7jUrSoU','WQ5SW7BcUbGsW4G+','W4ddKK/dIW','gJ5+tKhdSqVcMG','m2zVW4SCWP3cVCos','W43dGJO0DCkfg07cQCoYWO3cIqC','W4ddQsS7f8kqcSoN','cSocW5TCW7BdVNxcSa','WOZdLmo3o8oopCoU','WRtcJ8kTW4lcLmkiWP7cGW','dZlcMuvGz8ohWRC','W6BcOZT5','iCkMWQFdHCo2m1i','bGiPW6nyW5xdOW','W6uwuxnfq2W','W5m1CKxdTau','emkAvmkHW7i','brfYW6OBW5/dTc8','WOFcICkzaZvWWPldTG','c8kEqCkWW6qPWQO8','iCk3zmkXWRfCW49P','W7tdGSkDswWPW5lcGq','WPldJMzSmmoCt0e','WQBcRCk4WQecsmk1WOK','h03cQCk6pCkBW4JcPqBdQmoKWPxcKW','c0n+W6SoW5pdSJ4','DqZcRMKsWOpdLG','W77cN8kcgmoRwmoHWOq','W6u1w8o6WRC0aq','W5NdVWRdVrldS8k9EG','WQ7cVNu2bwy','WRujW5FdH0CsW7eI','CSoJW6hdJ8kMAW9c','WRTJW6ZdTWD3W5G1','WRLdWOHPW7JdOmoZW7W','WR/cVH7cPLxdSmo2FG','W7qnW5G8WR/cTCk3','W6OUwSo9WQSHfCoZ','WO7cUSkLcSka','W5ZdPahdVr/cO8kMfG','W48UvGHfB2RcRq','w8kmrCoKWQZdULWLbmo8F8ompJG','W6xdJSoEexG+W5lcHW','A8o1hum','W7ddQaldS8kln1nS','WOa1jbxcRslcOq','W6NcQcX/zmknn8k+','WP7cQdBcMSkdW51WhW','W4ddLf/cN8ocW4lcV8kU','W7C4FhGlDxW','WQTuWPOWWQVdT8o5WRm','WOlcGrFcNSocW4hcV8k0','fmk7W7hdNCkhsmo+tW','tXxdRSo/d8kaWPZcMa','W57dKSo2W6ZcVmkyW6VdOa','WQpcHSkFWPpdKf0bW4q','WQlcNSkbhCkMrCkVW5S','WPVcLMmTC8krhqe','iCk2jmkUWRfsW4r+','w8kNW6ddKmoHb8o3ea','W7VdL8okWPtcIank','WP3cMNy+lmonte4','WRq3W7ZcPrz5W4G9','gCo6WQddICoyemk+','WPTxsCkeW6b4WPi','ycTVW4TmWPVcOCow','WRhcMCkdcY1RW4/cHq','rmkEeSkIWRmRWRq','W4RdLCo2W6hcU8kjWQdcPq','WOZdKSoXoSolnmk9','q1L5W6izW4m','W7pcVJHUBSkEimo5','W53dVc0/tCkydSkI','eajYxXpcVfRdIq','W7NdGSkbe8o8eCoMWPK','WPVcRIC1fMvsyq','iSkmsmo+W7ZcHX7dGa'];_themes_a=function(){return a4;};return _themes_a();}function _themes_Z(a,b){return _themes_b(b- -0x3e4,a);}function _themes_Y(a,b){return _themes_b(b-0x2b2,a);}function themeCss(a){const b={'HfkQP':function(c,d){return c(d);}};function a2(a,b){return _themes_Z(a,b-0x56c);}function a3(a,b){return _themes_Y(a,b- -0x618);}if(a&&a['bg'])return b[a2('Sa@C',0x365)](glassCss,a);if(!a||!a[a2('#jL6',0x431)])return'';return a3('0!R[',-0xf9)+a2('y$*b',0x366)+a3('jO&s',-0x162)+a3('oa0x',-0xe8)+'list-hea'+a2('bJCa',0x489)+a3('eUK2',-0xa8)+a3('K5JY',-0x83)+a2('rW]*',0x4d7)+a2('vZT8',0x424)+a2('IQ8v',0x358)+a[a3('IQ8v',-0x10d)]+','+a[a3('P0b2',-0x146)]+(a2('3eP0',0x47c)+a3('bZWn',-0x11b)+a2('a*k9',0x4aa)+':')+a[a3('%EmY',-0x11a)]+('\x20!import'+a2('QfOe',0x398)+a2('4HSN',0x390)+'button,#'+a2('HtZG',0x3cd)+a3('6jI4',-0x6d)+'ground:')+a[a3('%P9p',-0x11e)]+(a3('HtZG',-0xae)+a3('5skL',-0xe7)+'n:hover,'+'#play-bu'+a2('WoWg',0x367)+a2('rv8a',0x496)+a3('4HSN',-0xb6)+a3('Q4Se',-0xc0)+a2('rW]*',0x3d1)+':')+a[a3('a%nD',-0x1b9)+a3('$iPk',-0x16e)]+(a3('MmLG',-0x14c)+a2('#jL6',0x474)+a2('eUK2',0x35b)+a3('jO&s',-0x1b8)+a2('%P9p',0x430)+a3('0hDq',-0x40)+a2('0CRi',0x3fc)+a2('rW]*',0x342)+a3('y$*b',-0xee)+'und:')+a[a2('#QVa',0x331)+'tive']+(a2('rv8a',0x4a0)+'ant}\x0a#pl'+a3('%EmY',-0x14)+a3('etYd',-0x106)+a3('K5JY',-0xf0)+'-button:'+a2('K5JY',0x357)+a2('Sa@C',0x3f4)+a2('a%nD',0x483))+a[a2('#jL6',0x48f)+a2('y$*b',0x3dd)]+(a2('m^7S',0x3a9)+a3('etYd',-0xdf)+a3('0!R[',-0xf5)+a3('QfOe',-0x103)+a2('WrgI',0x4cd)+a3('(65(',-0x63)+a3('bJCa',-0x12d)+'\x20')+a['accent']+('\x20!import'+a2('#jL6',0x3db)+a2('m^7S',0x444)+'ed.swal2'+a2('a*k9',0x499)+a2('$iPk',0x471)+a3('eUK2',-0x2a)+'r:')+a[a3('0!R[',-0x66)]+(a2('3eP0',0x355)+'ant}\x0a.sl'+a3('0!R[',-0x16d)+a2('IiCE',0x494))+a[a3('pnww',-0x184)]+('\x20!import'+a2('Eq$y',0x3d9)+'er-color'+':')+a[a2('y$*b',0x459)]+(a2('ijJa',0x4b8)+a2('(65(',0x401)+a2('6jI4',0x3f1)+a2('3eP0',0x4c0)+a2('K5JY',0x385)+a2('rW]*',0x44b)+'round:')+a[a3('bZWn',-0x73)]+(a3('a%nD',-0x96)+a3('HtZG',-0x120)+'etty.p-s'+a2('pnww',0x4b2)+a2('oa0x',0x33e)+a2('MERR',0x473)+a2('IQ8v',0x4a1))+a['track']+('\x20!import'+a2('WoWg',0x45d)+a2('bJCa',0x43e)+'witch\x20in'+a3('0!R[',-0xbb)+a3('#QVa',-0x1c)+'te:befor'+a2('loNz',0x3e9)+'-color:')+a[a3('a*k9',-0x168)]+(a2('%EmY',0x4d4)+a3('oa0x',-0xe1)+a2('$iPk',0x3c7)+a2('WoWg',0x486)+a3('a*k9',-0x8b)+a2('HtZG',0x493)+a2('0hDq',0x38a)+a2('jO&s',0x4c6)+'ackgroun'+'d-color:')+a[a3('QfOe',-0x19)]+('\x20!import'+a3('eUK2',-0x1b4)+a2('kB33',0x4d9)+'witch.p-'+a3('$iPk',-0x118)+a3('bJCa',-0x166)+'ed~.stat'+a3('$iPk',-0x75)+a2('%P9p',0x3e4)+a3('QfOe',-0x136)+'round-co'+a2('%EmY',0x362))+a[a3('m^7S',-0xb9)]+(a2('6Ge1',0x476)+a3('bZWn',-0xfb)+'er-color'+':')+a['accent']+(a2('3eP0',0x355)+a2('loNz',0x4a4)+a2('%kgS',0x391)+'lor:')+a[a3('pnww',-0x17d)]+(a2('MmLG',0x3a2)+'ant}\x0a');}
+const THEMES = [
+  {
+    id: 'default',
+    name: 'Default (game)'
+  },
+  {
+    id: 'w-ocean',
+    name: 'Ocean',
+    bg: 'waves',
+    wave: '#38bdf8',
+    amplitude: 1.8,
+    swell: 25,
+    lightAngle: 150,
+    speed: 0.5,
+    dots: [
+      '#1e3a8a',
+      '#38bdf8',
+      '#e0f2fe'
+    ],
+    accent: '#38bdf8',
+    glass: '10,18,32'
+  },
+  {
+    id: 'w-dune',
+    name: 'Dune',
+    bg: 'waves',
+    wave: '#fb923c',
+    amplitude: 3.2,
+    swell: 40,
+    lightAngle: 60,
+    speed: 0.2,
+    dots: [
+      '#7c2d12',
+      '#fb923c',
+      '#fde68a'
+    ],
+    accent: '#fb923c',
+    glass: '28,16,10'
+  },
+  {
+    id: 'w-dusk',
+    name: 'Dusk',
+    bg: 'waves',
+    wave: '#a855f7',
+    amplitude: 2.4,
+    swell: 32,
+    lightAngle: 120,
+    speed: 0.3,
+    dots: [
+      '#6d28d9',
+      '#e879f9',
+      '#fbcfe8'
+    ],
+    accent: '#c084fc',
+    glass: '20,12,32'
+  },
+  {
+    id: 'w-silk',
+    name: 'Silk',
+    bg: 'waves',
+    wave: '#d4d4d8',
+    amplitude: 2,
+    swell: 30,
+    lightAngle: 135,
+    speed: 0.25,
+    dots: [
+      '#3f3f46',
+      '#a1a1aa',
+      '#fafafa'
+    ],
+    accent: '#e4e4e7',
+    glass: '18,18,20'
+  },
+  {
+    id: 'w-aurora',
+    name: 'Aurora',
+    bg: 'waves',
+    wave: '#34d399',
+    amplitude: 2.6,
+    swell: 38,
+    lightAngle: 170,
+    speed: 0.35,
+    dots: [
+      '#065f46',
+      '#34d399',
+      '#a7f3d0'
+    ],
+    accent: '#34d399',
+    glass: '8,24,20'
+  },
+  {
+    id: 'f-white',
+    name: 'Flux Lines',
+    bg: 'flux',
+    colors: ['#ffffff'],
+    speed: 0.5,
+    scale: 1.6,
+    glow: 2,
+    dots: [
+      '#3f3f46',
+      '#ffffff',
+      '#e4e4e7'
+    ],
+    accent: '#e4e4e7',
+    glass: '16,14,22'
+  },
+  {
+    id: 'f-neon',
+    name: 'Flux Neon',
+    bg: 'flux',
+    colors: [
+      '#22d3ee',
+      '#a855f7',
+      '#f472b6'
+    ],
+    speed: 0.45,
+    scale: 1.5,
+    glow: 2.2,
+    dots: [
+      '#22d3ee',
+      '#a855f7',
+      '#f472b6'
+    ],
+    accent: '#c084fc',
+    glass: '16,10,28'
+  },
+  {
+    id: 'f-ember',
+    name: 'Flux Ember',
+    bg: 'flux',
+    colors: [
+      '#f97316',
+      '#facc15'
+    ],
+    speed: 0.4,
+    scale: 1.7,
+    glow: 2,
+    backgroundColor: '#120a06',
+    dots: [
+      '#7c2d12',
+      '#f97316',
+      '#facc15'
+    ],
+    accent: '#fb923c',
+    glass: '26,14,8'
+  },
+  {
+    id: 'g-violet',
+    name: 'Ghost Fibers',
+    bg: 'fibers',
+    glowColor: '#8b5cf6',
+    speed: 0.5,
+    dots: [
+      '#4c1d95',
+      '#8b5cf6',
+      '#ddd6fe'
+    ],
+    accent: '#a78bfa',
+    glass: '14,10,26'
+  },
+  {
+    id: 'g-cyan',
+    name: 'Ghost Cyan',
+    bg: 'fibers',
+    glowColor: '#22d3ee',
+    secondaryColor: '#3b82f6',
+    speed: 0.45,
+    dots: [
+      '#1e3a8a',
+      '#22d3ee',
+      '#cffafe'
+    ],
+    accent: '#22d3ee',
+    glass: '6,16,26'
+  },
+  {
+    id: 'g-rose',
+    name: 'Ghost Rose',
+    bg: 'fibers',
+    glowColor: '#f43f5e',
+    secondaryColor: '#f59e0b',
+    speed: 0.45,
+    dots: [
+      '#881337',
+      '#f43f5e',
+      '#fde68a'
+    ],
+    accent: '#fb7185',
+    glass: '26,8,14'
+  },
+  {
+    id: 's-snow',
+    name: 'Snowfall',
+    bg: 'snow',
+    snowColor: '#ffffff',
+    variant: 'snowflake',
+    fall: 0.2,
+    wind: 0.1,
+    density: 0.5,
+    skyTop: '#0b1020',
+    skyBottom: '#020308',
+    dots: [
+      '#0b1020',
+      '#ffffff',
+      '#020308'
+    ],
+    accent: '#e0f2fe',
+    glass: '12,16,28'
+  },
+  {
+    id: 's-night',
+    name: 'Night Snow',
+    bg: 'snow',
+    snowColor: '#bfdbfe',
+    variant: 'round',
+    fall: 0.15,
+    wind: -0.08,
+    density: 0.4,
+    skyTop: '#10213f',
+    skyBottom: '#03060d',
+    dots: [
+      '#10213f',
+      '#bfdbfe',
+      '#03060d'
+    ],
+    accent: '#93c5fd',
+    glass: '8,16,34'
+  },
+  {
+    id: 'mono',
+    name: 'Mono Dark',
+    panelA: '#2b2b2b',
+    panelB: '#0e0e0e',
+    accent: '#d0d0d0',
+    button: '#555555',
+    buttonHover: '#484848',
+    buttonActive: '#3a3a3a',
+    track: '#111111',
+    text: '#e6e6e6'
+  }
+];
+function glassCss(t) {
+  const g = t.glass, a = t.accent;
+  return `
+#overlay > canvas:not(.themes-bg){display:none !important}
+#overlay{isolation:isolate}
+.fade-box,.swal2-popup,.replay-list-header{background:rgba(${ g },.42) !important;
+  backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  border:1px solid rgba(255,255,255,.09);border-radius:14px !important;
+  box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07) !important}
+#overlay input,#overlay select{background:rgba(0,0,0,.28) !important;border:1px solid rgba(255,255,255,.08) !important;border-radius:8px !important}
+.btn,#play-button,#spec-button{background:${ a }33 !important;border:1px solid ${ a }66 !important;border-radius:8px !important;
+  color:#fff !important;backdrop-filter:blur(6px)}
+.btn:hover,#play-button:hover,#spec-button:hover{background:${ a }55 !important}
+.btn:active,#play-button:active,#spec-button:active{background:${ a }77 !important}
+#play-button:disabled,#spec-button:disabled{background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.08) !important;color:#aaa !important}
+.swal2-styled.swal2-confirm{background-color:${ a } !important}
+.slider{background:rgba(0,0,0,.35) !important;border-color:${ a } !important}
+.pretty.p-switch .state:before{background:rgba(0,0,0,.35) !important}
+.pretty.p-switch input:checked~.state:before{border-color:${ a } !important}
+.pretty.p-switch input:checked~.state label:after{background-color:${ a } !important}
+.pretty.p-switch.p-slim input:checked~.state.p-primary:before{background-color:${ a } !important;border-color:${ a } !important}
+.selected{box-shadow:0 0 4px 1px ${ a } !important}
+.warning{color:${ a } !important}
+`;
+}
+function themeCss(t) {
+  if (t && t.bg)
+    return glassCss(t);
+  if (!t || !t.panelA)
+    return '';
+  return `
+.fade-box,.swal2-popup,.replay-list-header{background:linear-gradient(to right bottom,${ t.panelA },${ t.panelB }) !important}
+body{color:${ t.text } !important}
+.btn,#play-button,#spec-button{background:${ t.button } !important}
+.btn:hover,#play-button:hover,#spec-button:hover{background:${ t.buttonHover } !important}
+.btn:active,#play-button:active,#spec-button:active{background:${ t.buttonActive } !important}
+#play-button:disabled,#spec-button:disabled{background:${ t.buttonActive } !important;opacity:.6}
+.selected{box-shadow:0 0 3px 1px ${ t.accent } !important}
+.swal2-styled.swal2-confirm{background-color:${ t.accent } !important}
+.slider{background:${ t.track } !important;border-color:${ t.accent } !important}
+.slider::-webkit-slider-thumb{background:${ t.accent } !important}
+.pretty.p-switch .state:before{background:${ t.track } !important}
+.pretty.p-switch input:checked~.state:before{border-color:${ t.accent } !important}
+.pretty.p-switch input:checked~.state label:after{background-color:${ t.accent } !important}
+.pretty.p-switch.p-slim input:checked~.state.p-primary:before{background-color:${ t.accent } !important;border-color:${ t.accent } !important}
+.warning{color:${ t.accent } !important}
+`;
+}
