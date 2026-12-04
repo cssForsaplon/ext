@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ext",
-  "version": "5.13.3",
+  "version": "5.14.0",
   "description": "Shows everyone on the Selfeed server with skins and nicknames, who joined or left, and custom animated menu themes.",
   "icons": {
     "16": "icons/icon16.png",
@@ -73,7 +73,8 @@
         "*://selfeedtest.duckdns.org/*"
       ],
       "js": [
-        "config.js"
+        "config.js",
+        "skins.js"
       ],
       "run_at": "document_idle"
     }
