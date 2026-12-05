@@ -144,6 +144,14 @@
       return super.send(data);
     }
   }
+  if (localStorage.getItem('extLowLatency') === '1') {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, opts) {
+      if (/^(2d|webgl2?|experimental-webgl)$/.test(type))
+        opts = Object.assign({ desynchronized: true }, opts);
+      return getContext.call(this, type, opts);
+    };
+  }
   let keyAt = 0;
   const lags = [];
   window.addEventListener('keydown', e => {
@@ -172,6 +180,11 @@
   }
   let lagEl = null;
   function showLag() {
+    if (localStorage.getItem('extShowInput') === '0') {
+      if (lagEl)
+        lagEl.remove();
+      return;
+    }
     const stats = document.querySelector('.stats');
     if (!stats)
       return;

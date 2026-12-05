@@ -57,6 +57,7 @@ html.ext-chat-hidden .chat-container{display:none !important}
   text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 12px Nunito,sans-serif;color:#fff;
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);transition:border-color .15s,background .15s}
 .ext-section .ext-bind:hover{border-color:var(--themes-accent,#8ea1ff)}
+.ext-section .ext-bind.on{color:#fff;background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 35%,transparent);border-color:var(--themes-accent,#8ea1ff)}
 .ext-section .ext-bind.capturing{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);
   background:rgba(255,255,255,.06);animation:ext-bind-pulse 1s ease-in-out infinite}
 @keyframes ext-bind-pulse{50%{box-shadow:0 0 10px var(--themes-accent,#8ea1ff)}}
@@ -113,6 +114,8 @@ html.ext-chat-hidden .chat-container{display:none !important}
     });
     opts.appendChild(row);
     opts.appendChild(bindRow(refRow));
+    opts.appendChild(toggleRow(refRow, 'Low-latency canvas ', 'extLowLatency', false, 'Draws frames past part of the browser compositor (about 1-2 frames less delay). Applies after reload'));
+    opts.appendChild(toggleRow(refRow, 'Show input delay ', 'extShowInput', true, 'Shows key press to packet sent time under FPS and Ping'));
     sec.append(head, opts);
     cont.prepend(sec);
   }
@@ -171,6 +174,33 @@ html.ext-chat-hidden .chat-container{display:none !important}
     capturing.btn.classList.remove('capturing');
     capturing.btn.textContent = bindLabel(ls.get(BIND_KEY));
     capturing = null;
+  }
+  function toggleRow(refRow, label, key, def, tip) {
+    const r = refRow.cloneNode(false);
+    r.removeAttribute('tip');
+    r.classList.add('ext-bind-row');
+    r.title = tip;
+    r.append(document.createTextNode(label));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ext-bind';
+    const isOn = () => {
+      const v = ls.get(key);
+      return v == null ? def : v === '1';
+    };
+    const paint = () => {
+      btn.textContent = isOn() ? 'On' : 'Off';
+      btn.classList.toggle('on', isOn());
+    };
+    btn.addEventListener('mousedown', e => e.stopPropagation());
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      ls.set(key, isOn() ? '0' : '1');
+      paint();
+    });
+    paint();
+    r.appendChild(btn);
+    return r;
   }
   function bindRow(refRow) {
     const r = refRow.cloneNode(false);
