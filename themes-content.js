@@ -135,6 +135,7 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
 #ext-tour button.skip:hover{opacity:1}
 /* menu blocks come in one after another */
 @keyframes ext-block-in{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+html:not(.ext-entered) #overlay .fade-box{opacity:0 !important}
 #overlay .ext-block-in{animation:ext-block-in .55s cubic-bezier(.2,.8,.3,1) both;animation-delay:var(--ext-d,0s)}
 /* Specular Play button */
 #play-button.ext-spec{position:relative;isolation:isolate;overflow:visible !important;
@@ -984,6 +985,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     const ov = overlay();
     if (!ov)
       return;
+    root.classList.add('ext-entered');
     const boxes = [...ov.querySelectorAll('.fade-box')].filter(b => {
       if (b.parentElement.closest('.fade-box') || b.closest('.modal'))
         return false;
@@ -1382,6 +1384,23 @@ void main(){
   let tourWait = 0;
   document.addEventListener('DOMContentLoaded', () => {
     applyCss();
+    const firstEnter = () => {
+      if (blocksEntered)
+        return;
+      const ov = overlay();
+      const ready = menuShown() && ov && [...ov.querySelectorAll('.fade-box')].some(b => b.getBoundingClientRect().width > 0);
+      if (ready) {
+        blocksEntered = true;
+        menuWasShown = true;
+        enterBlocks();
+      } else
+        requestAnimationFrame(firstEnter);
+    };
+    requestAnimationFrame(firstEnter);
+    setTimeout(() => {
+      blocksEntered = true;
+      root.classList.add('ext-entered');
+    }, 5000);
     setInterval(() => {
       watchOverlay();
       mountExt();
