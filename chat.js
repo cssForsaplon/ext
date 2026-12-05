@@ -122,6 +122,19 @@
 #ext-chatlog .lg-day::before,#ext-chatlog .lg-day::after{border-top-color:rgba(255,255,255,.16)}
 #ext-chatlog .lg-list{scrollbar-color:var(--lg-acc) transparent}
 #ext-chatlog .lg-list::-webkit-scrollbar-thumb{background:var(--lg-acc)}
+#ext-chatlog .lg-paper,#ext-chatlog .lg-roll{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+#ext-chatlog .lg-paper{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%),rgba(var(--ext-glass-rgb,0,17,33),.42)}
+#ext-chatlog .lg-edge{background:rgba(255,255,255,.12)}
+#ext-chatlog .lg-roll{border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 55%,rgba(0,0,0,.18)),rgba(var(--ext-glass-rgb,0,17,33),.55);
+  box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+#ext-chatlog .lg-roll::before{border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle,var(--lg-acc) 0 2px,transparent 2.5px 4.8px,rgba(255,255,255,.35) 5.2px 6px,rgba(var(--ext-glass-rgb,0,17,33),.6) 6.5px)}
+#ext-chatlog .lg-head{border-bottom:1px solid rgba(255,255,255,.09)}
+#ext-chatlog .lg-btn{color:#fff;background:color-mix(in srgb,var(--lg-acc) 20%,transparent);border:1px solid color-mix(in srgb,var(--lg-acc) 40%,transparent);backdrop-filter:blur(6px)}
+#ext-chatlog .lg-btn:hover{color:#fff;background:color-mix(in srgb,var(--lg-acc) 33%,transparent);border-color:color-mix(in srgb,var(--lg-acc) 60%,transparent)}
+#ext-chatlog .lg-btn:active{background:color-mix(in srgb,var(--lg-acc) 47%,transparent)}
+#ext-chatlog .lg-btn.sure{background:#b3261e;border-color:#ff6b61}
+#ext-chatlog .lg-time{color:var(--lg-acc)}
+#ext-chatlog .lg-list{scrollbar-color:color-mix(in srgb,var(--lg-acc) 70%,transparent) transparent}
 .chat-container .message-text[data-ext-time]::after{content:"  " attr(data-ext-time);font-size:11px;
   color:var(--themes-accent,#8ea1ff);opacity:.85;white-space:nowrap}
 .chat-container .message-row[data-ext-tr]::after{content:"\\2014  " attr(data-ext-tr);display:block;margin:1px 0 2px 10px;
