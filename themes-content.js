@@ -57,6 +57,22 @@ html.ext-chat-hidden .chat-container{display:none !important}
   text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 12px Nunito,sans-serif;color:#fff;
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);transition:border-color .15s,background .15s}
 .ext-section .ext-bind:hover{border-color:var(--themes-accent,#8ea1ff)}
+.ext-section .ext-hud-reset{margin-left:6px}
+html.ext-hud-edit .stats,html.ext-hud-edit .chat-container,html.ext-hud-edit #leaderboard,html.ext-hud-edit .minimap-wrapper{
+  pointer-events:auto !important;cursor:move !important;outline:2px dashed var(--themes-accent,#8ea1ff);outline-offset:3px;
+  border-radius:8px;background-color:color-mix(in srgb,var(--themes-accent,#8ea1ff) 10%,transparent);z-index:2147483000}
+html.ext-hud-edit .stats *,html.ext-hud-edit .chat-container *,html.ext-hud-edit #leaderboard *,html.ext-hud-edit .minimap-wrapper *{cursor:move !important}
+html.ext-hud-edit [data-ext-hud]::before{content:attr(data-ext-hud);position:absolute;top:-24px;left:0;padding:2px 8px;border-radius:6px;
+  font:800 11px Nunito,sans-serif;color:#fff;background:var(--themes-accent,#8ea1ff);white-space:nowrap;pointer-events:none;z-index:5}
+html.ext-hud-edit .stats{position:relative}
+.ext-hud-dragging{outline-style:solid !important;opacity:.9}
+.ext-hud-tip{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:8px;
+  padding:7px 8px 7px 14px;border-radius:12px;font:700 12px Nunito,sans-serif;color:#fff;
+  background:rgba(var(--ext-glass-rgb,0,17,33),.7);border:1px solid color-mix(in srgb,var(--themes-accent,#8ea1ff) 55%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.ext-hud-tip button{all:unset;cursor:pointer;padding:4px 10px;border-radius:8px;font:800 11px Nunito,sans-serif;
+  background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 25%,transparent);border:1px solid color-mix(in srgb,var(--themes-accent,#8ea1ff) 55%,transparent)}
+.ext-hud-tip button:hover{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 45%,transparent)}
 .ext-section .ext-bind.capturing{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);
   background:rgba(255,255,255,.06);animation:ext-bind-pulse 1s ease-in-out infinite}
 @keyframes ext-bind-pulse{50%{box-shadow:0 0 10px var(--themes-accent,#8ea1ff)}}
@@ -112,7 +128,8 @@ html.ext-chat-hidden .chat-container{display:none !important}
       span.textContent = inp.value + '%';
     });
     opts.appendChild(row);
-    opts.appendChild(bindRow(refRow));
+    opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
+    opts.appendChild(hudRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
   }
@@ -169,25 +186,28 @@ html.ext-chat-hidden .chat-container{display:none !important}
     if (!capturing)
       return;
     capturing.btn.classList.remove('capturing');
-    capturing.btn.textContent = bindLabel(ls.get(BIND_KEY));
+    capturing.btn.textContent = bindLabel(ls.get(capturing.key));
     capturing = null;
   }
-  function bindRow(refRow) {
+  function bindRow(refRow, label, key) {
     const r = refRow.cloneNode(false);
     r.removeAttribute('tip');
     r.classList.add('ext-bind-row');
-    r.append(document.createTextNode('Hide Chat '));
+    r.append(document.createTextNode(label));
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ext-bind';
     btn.title = 'Click, then press a key or combination. Esc cancels, Backspace clears';
-    btn.textContent = bindLabel(ls.get(BIND_KEY));
+    btn.textContent = bindLabel(ls.get(key));
     btn.addEventListener('mousedown', e => e.stopPropagation());
     btn.addEventListener('click', e => {
       e.stopPropagation();
       if (capturing)
         return stopCapture();
-      capturing = { btn };
+      capturing = {
+        btn,
+        key
+      };
       btn.classList.add('capturing');
       btn.textContent = 'Press keys\u2026';
     });
@@ -201,28 +221,223 @@ html.ext-chat-hidden .chat-container{display:none !important}
       if (e.code === 'Escape')
         return stopCapture();
       if ((e.code === 'Backspace' || e.code === 'Delete') && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
-        ls.set(BIND_KEY, null);
+        ls.set(capturing.key, null);
         return stopCapture();
       }
       const c = comboOf(e);
       if (!c)
         return;
-      ls.set(BIND_KEY, c);
+      ls.set(capturing.key, c);
       return stopCapture();
     }
-    const bind = ls.get(BIND_KEY);
-    if (!bind)
-      return;
+    if (hudEdit && e.code === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return setHudEdit(false);
+    }
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
       return;
-    if (comboOf(e) !== bind)
+    const combo = comboOf(e);
+    if (!combo)
+      return;
+    let act = null;
+    if (combo === ls.get(BIND_KEY))
+      act = () => setChatHidden(!root.classList.contains('ext-chat-hidden'));
+    else if (combo === ls.get(HUD_BIND))
+      act = () => setHudEdit(!hudEdit);
+    if (!act)
       return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat)
-      setChatHidden(!root.classList.contains('ext-chat-hidden'));
+      act();
   }, true);
+  const HUD_BIND = 'extHudBind';
+  const HUD_POS = 'extHudPos';
+  const HUD_PARTS = [
+    [
+      '.stats',
+      'Stats'
+    ],
+    [
+      '.chat-container',
+      'Chat'
+    ],
+    [
+      '#leaderboard',
+      'Leaderboard'
+    ],
+    [
+      '.minimap-wrapper',
+      'Minimap'
+    ]
+  ];
+  let hudPos = {};
+  try {
+    hudPos = JSON.parse(ls.get(HUD_POS)) || {};
+  } catch (_) {
+  }
+  let hudEdit = false, hudTip = null, hudDrag = null;
+  const hudEl = sel => document.querySelector('#hud ' + sel) || document.querySelector(sel);
+  function applyHud() {
+    for (const [sel, name] of HUD_PARTS) {
+      const el = hudEl(sel);
+      if (!el)
+        continue;
+      const p = hudPos[sel];
+      const v = p ? p.x + 'px ' + p.y + 'px' : '';
+      if (el.style.translate !== v)
+        el.style.translate = v;
+      if (el.dataset.extHud !== name)
+        el.dataset.extHud = name;
+    }
+  }
+  setInterval(applyHud, 500);
+  const saveHud = () => ls.set(HUD_POS, Object.keys(hudPos).length ? JSON.stringify(hudPos) : null);
+  function resetHud() {
+    hudPos = {};
+    saveHud();
+    applyHud();
+  }
+  function setHudEdit(on) {
+    hudEdit = on;
+    root.classList.toggle('ext-hud-edit', on);
+    applyHud();
+    if (on && !hudTip) {
+      hudTip = document.createElement('div');
+      hudTip.className = 'ext-hud-tip';
+      const txt = document.createElement('span');
+      txt.textContent = 'Drag the HUD. Double-click a block to put it back. Esc to finish';
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.textContent = 'Reset all';
+      reset.addEventListener('click', resetHud);
+      const done = document.createElement('button');
+      done.type = 'button';
+      done.textContent = 'Done';
+      done.addEventListener('click', () => setHudEdit(false));
+      hudTip.append(txt, reset, done);
+      for (const ev of [
+          'mousedown',
+          'pointerdown',
+          'wheel'
+        ])
+        hudTip.addEventListener(ev, e => e.stopPropagation());
+      document.body.appendChild(hudTip);
+    } else if (!on && hudTip) {
+      hudTip.remove();
+      hudTip = null;
+    }
+  }
+  const partOf = t => {
+    for (const [sel] of HUD_PARTS) {
+      const el = t && t.closest && t.closest(sel);
+      if (el)
+        return [
+          sel,
+          el
+        ];
+    }
+    return null;
+  };
+  const swallow = e => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!hudEdit || e.button !== 0)
+      return;
+    const hit = partOf(e.target);
+    if (!hit)
+      return;
+    swallow(e);
+    const [sel, el] = hit;
+    const p = hudPos[sel] || {
+      x: 0,
+      y: 0
+    };
+    const r = el.getBoundingClientRect();
+    hudDrag = {
+      sel,
+      el,
+      id: e.pointerId,
+      sx: e.clientX,
+      sy: e.clientY,
+      x0: p.x,
+      y0: p.y,
+      r
+    };
+    el.classList.add('ext-hud-dragging');
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!hudDrag || e.pointerId !== hudDrag.id)
+      return;
+    swallow(e);
+    const d = hudDrag;
+    let dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    dx = Math.max(30 - d.r.right, Math.min(innerWidth - 30 - d.r.left, dx));
+    dy = Math.max(30 - d.r.bottom, Math.min(innerHeight - 30 - d.r.top, dy));
+    hudPos[d.sel] = {
+      x: Math.round(d.x0 + dx),
+      y: Math.round(d.y0 + dy)
+    };
+    d.el.style.translate = hudPos[d.sel].x + 'px ' + hudPos[d.sel].y + 'px';
+  }, true);
+  const endDrag = e => {
+    if (!hudDrag || e.pointerId !== hudDrag.id)
+      return;
+    swallow(e);
+    hudDrag.el.classList.remove('ext-hud-dragging');
+    hudDrag = null;
+    saveHud();
+  };
+  document.addEventListener('pointerup', endDrag, true);
+  document.addEventListener('pointercancel', endDrag, true);
+  for (const ev of [
+      'mousedown',
+      'mouseup',
+      'click',
+      'contextmenu',
+      'wheel'
+    ]) {
+    document.addEventListener(ev, e => {
+      if (hudEdit && partOf(e.target))
+        swallow(e);
+    }, {
+      capture: true,
+      passive: false
+    });
+  }
+  document.addEventListener('dblclick', e => {
+    if (!hudEdit)
+      return;
+    const hit = partOf(e.target);
+    if (!hit)
+      return;
+    swallow(e);
+    delete hudPos[hit[0]];
+    saveHud();
+    applyHud();
+  }, true);
+  function hudRow(refRow) {
+    const r = bindRow(refRow, 'Move HUD ', HUD_BIND);
+    r.title = 'Press this key in game to drag the stats, chat, leaderboard and minimap';
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'ext-bind ext-hud-reset';
+    reset.textContent = 'Reset';
+    reset.title = 'Put every HUD block back in its place';
+    reset.addEventListener('mousedown', e => e.stopPropagation());
+    reset.addEventListener('click', e => {
+      e.stopPropagation();
+      resetHud();
+      reset.textContent = 'Done';
+      setTimeout(() => reset.textContent = 'Reset', 900);
+    });
+    r.appendChild(reset);
+    return r;
+  }
   document.addEventListener('mousedown', e => {
     if (capturing && !e.target.closest('.ext-bind'))
       stopCapture();
