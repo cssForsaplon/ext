@@ -46,20 +46,65 @@
 .chat-container .ext-tr-langs option{background:#15171c;color:#fff;font-weight:600}
 .chat-container .ext-tr-langs .ext-tr-t{color:var(--themes-accent,#8ea1ff);font-weight:800;margin-right:2px}
 .chat-container .chatbox.ext-has-langs #chatbox-input{padding-right:128px !important}
-.chat-container .ext-chat-clear{all:unset;position:absolute;top:6px;right:16px;z-index:3;width:28px;height:28px;display:flex;align-items:center;
+.chat-container .ext-chat-btn{all:unset;position:absolute;top:6px;right:16px;z-index:3;width:28px;height:28px;display:flex;align-items:center;
   justify-content:center;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.85);opacity:.7;
   background:rgba(var(--ext-glass-rgb,0,17,33),.55);border:1px solid rgba(255,255,255,.12);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .15s,color .15s,border-color .15s,transform .15s}
-.chat-container .chatbox:hover .ext-chat-clear{opacity:1}
-.chat-container .ext-chat-clear:hover{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);transform:scale(1.08)}
-.chat-container .ext-chat-clear:active{transform:scale(.94)}
-.chat-container .ext-chat-clear svg{width:19px;height:19px;overflow:visible}
-.chat-container .ext-chat-clear::after{content:"Clear";position:absolute;top:calc(100% + 6px);right:0;padding:3px 9px;border-radius:7px;
+.chat-container .ext-chat-log{right:50px}
+.chat-container .chatbox:hover .ext-chat-btn{opacity:1}
+.chat-container .ext-chat-btn:hover{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);transform:scale(1.08)}
+.chat-container .ext-chat-btn:active{transform:scale(.94)}
+.chat-container .ext-chat-btn svg{width:19px;height:19px;overflow:visible}
+.chat-container .ext-chat-btn::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;padding:3px 9px;border-radius:7px;
   font:700 11px Nunito,sans-serif;color:#fff;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-3px);
   background:rgba(var(--ext-glass-rgb,0,17,33),.9);border:1px solid color-mix(in srgb,var(--themes-accent,#8ea1ff) 60%,transparent);
   box-shadow:0 6px 16px rgba(0,0,0,.4);transition:opacity .15s,transform .15s}
-.chat-container .ext-chat-clear:hover::after{opacity:1;transform:none}
-.chat-container .ext-chat-clear.done{color:var(--themes-accent,#8ea1ff)}
+.chat-container .ext-chat-btn:hover::after{opacity:1;transform:none}
+.chat-container .ext-chat-btn.done,.chat-container .ext-chat-log.on{color:var(--themes-accent,#8ea1ff)}
+#ext-chatlog{position:fixed;z-index:2147483300;left:24px;top:90px;width:380px;height:440px;min-width:260px;min-height:210px;
+  max-width:90vw;max-height:85vh;resize:both;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:2px 4px;
+  color:#3a2716;font:14px Georgia,"Times New Roman",serif;filter:drop-shadow(0 16px 26px rgba(0,0,0,.55));
+  animation:ext-log-in .2s ease-out}
+@keyframes ext-log-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+#ext-chatlog .lg-roll{flex:none;position:relative;z-index:3;height:24px;box-sizing:border-box;border-radius:12px;
+  border:2px solid #7a4e24;background:linear-gradient(180deg,#fbf3df 0%,#ecd8ad 45%,#c89f62 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 5px rgba(120,70,20,.25)}
+#ext-chatlog .lg-roll::before{content:"";position:absolute;top:1px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;
+  border:2px solid #7a4e24;background:radial-gradient(circle,#7a4e24 0 2px,#ecd8ad 2.5px 5px,#7a4e24 5.5px 6.5px,#f6e9c8 7px)}
+#ext-chatlog .lg-roll.top::before{left:2px}
+#ext-chatlog .lg-roll.bot::before{right:2px}
+#ext-chatlog .lg-wrap{position:relative;flex:1;min-height:0;margin:-9px 7px;z-index:1}
+#ext-chatlog .lg-edge,#ext-chatlog .lg-paper{position:absolute;inset:0}
+#ext-chatlog .lg-edge{background:#7a4e24}
+#ext-chatlog .lg-paper{display:flex;flex-direction:column;padding:12px 4px 12px;box-sizing:border-box;
+  background:radial-gradient(ellipse at 18% 22%,rgba(150,100,40,.14),transparent 42%),
+    radial-gradient(ellipse at 82% 68%,rgba(150,100,40,.13),transparent 46%),
+    radial-gradient(ellipse at 50% 100%,rgba(150,100,40,.12),transparent 55%),
+    linear-gradient(180deg,#f7eed8,#efdfbb)}
+#ext-chatlog .lg-head{display:flex;align-items:center;gap:8px;padding:4px 10px 7px 12px;cursor:move;user-select:none;
+  border-bottom:1px dashed rgba(122,78,36,.45)}
+#ext-chatlog .lg-head svg.ic{width:19px;height:19px;color:#7a4e24;flex:none}
+#ext-chatlog .lg-title{font-weight:700;font-size:16px;color:#4a2f14;letter-spacing:.02em}
+#ext-chatlog .lg-count{font:600 11px Nunito,sans-serif;color:#7a4e24;opacity:.75;flex:1}
+#ext-chatlog .lg-btn{all:unset;cursor:pointer;height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:5px;
+  font:700 11px Nunito,sans-serif;color:#5a3818;background:rgba(122,78,36,.12);border:1px solid rgba(122,78,36,.5);
+  transition:background .15s,border-color .15s,color .15s}
+#ext-chatlog .lg-btn:hover{background:rgba(122,78,36,.24);border-color:#7a4e24}
+#ext-chatlog .lg-btn.sure{background:#b3261e;border-color:#7a1a14;color:#fff}
+#ext-chatlog .lg-btn.x{width:24px;padding:0;justify-content:center;font-size:16px}
+#ext-chatlog .lg-list{flex:1;overflow-y:auto;padding:6px 8px 4px 12px;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(122,78,36,.6) transparent}
+#ext-chatlog .lg-list::-webkit-scrollbar{width:6px}
+#ext-chatlog .lg-list::-webkit-scrollbar-thumb{background:rgba(122,78,36,.6);border-radius:3px}
+#ext-chatlog .lg-row{padding:2px 4px;border-radius:5px;line-height:1.38;word-break:break-word}
+#ext-chatlog .lg-row:hover{background:rgba(122,78,36,.1)}
+#ext-chatlog .lg-time{font:700 11px Nunito,sans-serif;color:#8a5a2b;margin-right:6px;white-space:nowrap}
+#ext-chatlog .lg-srv{font:600 10px Nunito,sans-serif;color:#6b4a2a;opacity:.6;margin-right:6px;white-space:nowrap}
+#ext-chatlog .lg-name{font-weight:700;color:#3a2716}
+#ext-chatlog .lg-row.sys .lg-text{opacity:.6;font-style:italic}
+#ext-chatlog .lg-day{display:flex;align-items:center;gap:8px;margin:9px 0 5px;font:700 11px Nunito,sans-serif;color:#7a4e24;opacity:.7;letter-spacing:.05em}
+#ext-chatlog .lg-day::before,#ext-chatlog .lg-day::after{content:"";flex:1;border-top:1px solid rgba(122,78,36,.4)}
+#ext-chatlog .lg-empty{opacity:.55;text-align:center;margin-top:30px;font-size:13px;font-style:italic}
 .chat-container .message-text[data-ext-time]::after{content:"  " attr(data-ext-time);font-size:11px;
   color:var(--themes-accent,#8ea1ff);opacity:.85;white-space:nowrap}
 .chat-container .message-row[data-ext-tr]::after{content:"\\2014  " attr(data-ext-tr);display:block;margin:1px 0 2px 10px;
@@ -73,6 +118,15 @@
   box-sizing:border-box;padding:4px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .chat-container #chatbox-input::placeholder{color:rgba(255,255,255,.45)}
+.chat-container #chatbox-input.ext-hidden-input{position:absolute !important;left:0;bottom:0;width:1px !important;height:1px !important;
+  opacity:0 !important;pointer-events:none !important;padding:0 !important;border:0 !important}
+.chat-container .ext-chat-ta{display:block;width:100%;box-sizing:border-box;margin:0;resize:none;overflow:hidden;outline:none;
+  min-height:30px;padding:5px 9px;font:14px Nunito,sans-serif;line-height:1.38;color:#fff;white-space:pre-wrap;word-break:break-word;
+  background:rgba(var(--ext-glass-rgb,0,17,33),.35);border:1px solid rgba(255,255,255,.14);border-radius:9px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.chat-container .ext-chat-ta::placeholder{color:rgba(255,255,255,.45)}
+.chat-container .ext-chat-ta:focus{border-color:var(--themes-accent,#8ea1ff);box-shadow:0 0 0 2px rgba(255,255,255,.04),0 0 12px var(--themes-accent,#8ea1ff)}
+.chat-container .chatbox.ext-has-langs .ext-chat-ta{padding-right:128px}
 .chat-container #chatbox-input:focus{border-color:var(--themes-accent,#8ea1ff) !important;outline:none;
   box-shadow:0 0 0 2px rgba(255,255,255,.04),0 0 12px var(--themes-accent,#8ea1ff)}
 .chat-container .toast-list .message-row{
@@ -135,6 +189,7 @@
       if (msg && msg.extT == null) {
         msg.extT = Date.now();
         stamped = true;
+        pushHist(msg);
       }
       const text = row.querySelector('.message-text');
       setData(text, 'extTime', msg && msg.extT && msg.gi ? fmt(msg.extT) : '');
@@ -329,7 +384,8 @@
       return;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ext-chat-clear';
+    b.className = 'ext-chat-btn ext-chat-clear';
+    b.dataset.tip = 'Clear';
     b.setAttribute('aria-label', 'Clear');
     b.innerHTML = ICON_BROOM;
     b.addEventListener('mousedown', e => e.stopPropagation());
@@ -349,6 +405,411 @@
       setTimeout(() => b.classList.remove('done'), 700);
     });
     box.appendChild(b);
+  }
+  const HIST_KEY = 'extChatHistory';
+  const HIST_MAX = 3000;
+  const BOX_KEY = 'extChatLogBox';
+  const OPEN_KEY = 'extChatLogOpen';
+  let logReopened = false;
+  const ICON_SCROLL = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + '<path d="M7 6.2v11.6M17 6.2v11.6"/><path d="M5.6 3.2h12.2a1.8 1.8 0 0 1 0 3.6H6.2"/><path d="M6.2 6.8a1.8 1.8 0 1 1-.6-3.6"/>' + '<path d="M18.4 20.8H6.2a1.8 1.8 0 0 1 0-3.6h11.6"/><path d="M17.8 17.2a1.8 1.8 0 1 1 .6 3.6"/>' + '<path d="M9.6 10h4.8M9.6 12.6h4.8M9.6 15.2h3"/></g></svg>';
+  let history = ((() => {
+    try {
+      const a = JSON.parse(localStorage.getItem(HIST_KEY));
+      return Array.isArray(a) ? a : [];
+    } catch (_) {
+      return [];
+    }
+  })());
+  let histTimer = 0;
+  const saveHist = () => {
+    clearTimeout(histTimer);
+    histTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(HIST_KEY, JSON.stringify(history));
+      } catch (_) {
+      }
+    }, 400);
+  };
+  let srvVm = null;
+  function serverName() {
+    try {
+      if (!srvVm || !srvVm.$el || !srvVm.$el.isConnected) {
+        srvVm = null;
+        for (const el of document.querySelectorAll('div')) {
+          const v = el.__vue__;
+          if (v && v.qa && v.qa.ta && v.qa.ta.name) {
+            srvVm = v;
+            break;
+          }
+        }
+      }
+      const ta = srvVm && srvVm.qa && srvVm.qa.ta;
+      return ta ? [
+        ta.region,
+        ta.name
+      ].filter(Boolean).join(' ') : '';
+    } catch (_) {
+      return '';
+    }
+  }
+  function pushHist(msg) {
+    const e = {
+      t: msg.extT || Date.now(),
+      n: String(msg.gi || ''),
+      c: String(msg.li || ''),
+      x: String(msg.hi || ''),
+      s: serverName()
+    };
+    if (!e.x)
+      return;
+    history.push(e);
+    if (history.length > HIST_MAX)
+      history.splice(0, history.length - HIST_MAX);
+    saveHist();
+    if (logWin)
+      appendRow(e, history[history.length - 2]);
+  }
+  const HEX = /^#?[0-9a-f]{6}$/i;
+  const dayOf = t => {
+    const d = new Date(t);
+    return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+  };
+  let logWin = null, logList = null, logCount = null;
+  function rowEl(e) {
+    const r = document.createElement('div');
+    r.className = 'lg-row' + (e.n ? '' : ' sys');
+    const tm = document.createElement('span');
+    tm.className = 'lg-time';
+    tm.textContent = fmt(e.t);
+    r.appendChild(tm);
+    if (e.s) {
+      const s = document.createElement('span');
+      s.className = 'lg-srv';
+      s.textContent = e.s;
+      r.appendChild(s);
+    }
+    if (e.n) {
+      const n = document.createElement('span');
+      n.className = 'lg-name';
+      n.textContent = e.n;
+      if (HEX.test(e.c))
+        n.style.color = 'color-mix(in srgb,#' + e.c.replace('#', '') + ' 45%,#2a1a0c)';
+      r.append(n, document.createTextNode(': '));
+    }
+    const x = document.createElement('span');
+    x.className = 'lg-text';
+    x.textContent = e.x;
+    r.appendChild(x);
+    return r;
+  }
+  function dayEl(t) {
+    const d = document.createElement('div');
+    d.className = 'lg-day';
+    d.textContent = dayOf(t);
+    return d;
+  }
+  function setCount() {
+    if (logCount)
+      logCount.textContent = history.length + ' messages';
+  }
+  function renderLog() {
+    if (!logList)
+      return;
+    const frag = document.createDocumentFragment();
+    let prev = null;
+    for (const e of history) {
+      if (!prev || dayOf(prev.t) !== dayOf(e.t))
+        frag.appendChild(dayEl(e.t));
+      frag.appendChild(rowEl(e));
+      prev = e;
+    }
+    if (!history.length) {
+      const em = document.createElement('div');
+      em.className = 'lg-empty';
+      em.textContent = 'No messages yet';
+      frag.appendChild(em);
+    }
+    logList.replaceChildren(frag);
+    logList.scrollTop = logList.scrollHeight;
+    setCount();
+  }
+  function appendRow(e, prev) {
+    if (!logList)
+      return;
+    const stick = logList.scrollHeight - logList.scrollTop - logList.clientHeight < 40;
+    const empty = logList.querySelector('.lg-empty');
+    if (empty)
+      empty.remove();
+    if (!prev || dayOf(prev.t) !== dayOf(e.t))
+      logList.appendChild(dayEl(e.t));
+    logList.appendChild(rowEl(e));
+    if (stick)
+      logList.scrollTop = logList.scrollHeight;
+    setCount();
+  }
+  function saveBox() {
+    if (!logWin)
+      return;
+    const r = logWin.getBoundingClientRect();
+    try {
+      localStorage.setItem(BOX_KEY, JSON.stringify({
+        l: Math.round(r.left),
+        t: Math.round(r.top),
+        w: Math.round(r.width),
+        h: Math.round(r.height)
+      }));
+    } catch (_) {
+    }
+  }
+  function placeBox() {
+    let b = null;
+    try {
+      b = JSON.parse(localStorage.getItem(BOX_KEY));
+    } catch (_) {
+    }
+    if (!b)
+      return;
+    const w = Math.max(260, Math.min(b.w || 380, innerWidth - 20));
+    const h = Math.max(180, Math.min(b.h || 420, innerHeight - 20));
+    logWin.style.width = w + 'px';
+    logWin.style.height = h + 'px';
+    logWin.style.left = Math.max(0, Math.min(b.l, innerWidth - w)) + 'px';
+    logWin.style.top = Math.max(0, Math.min(b.t, innerHeight - 40)) + 'px';
+  }
+  function openLog() {
+    if (logWin)
+      return;
+    addCss();
+    logWin = document.createElement('div');
+    logWin.id = 'ext-chatlog';
+    const head = document.createElement('div');
+    head.className = 'lg-head';
+    head.innerHTML = ICON_SCROLL.replace('<svg', '<svg class="ic"');
+    const title = document.createElement('span');
+    title.className = 'lg-title';
+    title.textContent = 'Chat log';
+    logCount = document.createElement('span');
+    logCount.className = 'lg-count';
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'lg-btn';
+    clear.textContent = 'Clear';
+    let sureTimer = 0;
+    clear.addEventListener('click', () => {
+      if (!clear.classList.contains('sure')) {
+        clear.classList.add('sure');
+        clear.textContent = 'Sure?';
+        sureTimer = setTimeout(() => {
+          clear.classList.remove('sure');
+          clear.textContent = 'Clear';
+        }, 2500);
+        return;
+      }
+      clearTimeout(sureTimer);
+      clear.classList.remove('sure');
+      clear.textContent = 'Clear';
+      history = [];
+      clearTimeout(histTimer);
+      try {
+        localStorage.removeItem(HIST_KEY);
+      } catch (_) {
+      }
+      renderLog();
+    });
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'lg-btn x';
+    x.title = 'Close';
+    x.textContent = '\xD7';
+    x.addEventListener('click', closeLog);
+    head.append(title, logCount, clear, x);
+    logList = document.createElement('div');
+    logList.className = 'lg-list';
+    const rollTop = document.createElement('div');
+    rollTop.className = 'lg-roll top';
+    const rollBot = document.createElement('div');
+    rollBot.className = 'lg-roll bot';
+    const wrap = document.createElement('div');
+    wrap.className = 'lg-wrap';
+    const edge = document.createElement('div');
+    edge.className = 'lg-edge';
+    const paper = document.createElement('div');
+    paper.className = 'lg-paper';
+    paper.append(head, logList);
+    wrap.append(edge, paper);
+    logWin.append(rollTop, wrap, rollBot);
+    const tear = () => {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!w || !h)
+        return;
+      const jit = i => {
+        const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      const L = [], R = [];
+      let i = 0;
+      for (let y = 0; y <= h; y += 9, i++) {
+        L.push([
+          2 + jit(i) * 5,
+          Math.min(y, h)
+        ]);
+        R.push([
+          w - 2 - jit(i + 500) * 5,
+          Math.min(y, h)
+        ]);
+      }
+      const poly = d => 'polygon(' + L.map(([x, y]) => (x - d).toFixed(1) + 'px ' + y + 'px').concat(R.reverse().map(([x, y]) => (x + d).toFixed(1) + 'px ' + y + 'px')).join(',') + ')';
+      edge.style.clipPath = poly(2);
+      R.reverse();
+      paper.style.clipPath = poly(0);
+    };
+    new ResizeObserver(tear).observe(wrap);
+    for (const ev of [
+        'mousedown',
+        'pointerdown',
+        'wheel',
+        'contextmenu',
+        'keydown'
+      ])
+      logWin.addEventListener(ev, e => e.stopPropagation());
+    document.body.appendChild(logWin);
+    placeBox();
+    let drag = null;
+    head.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('.lg-btn'))
+        return;
+      const r = logWin.getBoundingClientRect();
+      drag = {
+        id: e.pointerId,
+        dx: e.clientX - r.left,
+        dy: e.clientY - r.top
+      };
+      try {
+        head.setPointerCapture(e.pointerId);
+      } catch (_) {
+      }
+    });
+    head.addEventListener('pointermove', e => {
+      if (!drag || drag.id !== e.pointerId)
+        return;
+      const w = logWin.offsetWidth;
+      logWin.style.left = Math.max(0, Math.min(e.clientX - drag.dx, innerWidth - w)) + 'px';
+      logWin.style.top = Math.max(0, Math.min(e.clientY - drag.dy, innerHeight - 40)) + 'px';
+    });
+    const end = e => {
+      if (!drag || drag.id !== e.pointerId)
+        return;
+      drag = null;
+      saveBox();
+    };
+    head.addEventListener('pointerup', end);
+    head.addEventListener('pointercancel', end);
+    let rsTimer = 0;
+    new ResizeObserver(() => {
+      clearTimeout(rsTimer);
+      rsTimer = setTimeout(saveBox, 300);
+    }).observe(logWin);
+    renderLog();
+    try {
+      localStorage.setItem(OPEN_KEY, '1');
+    } catch (_) {
+    }
+    const btn = document.querySelector('.chat-container .ext-chat-log');
+    if (btn)
+      btn.classList.add('on');
+  }
+  function closeLog() {
+    if (!logWin)
+      return;
+    saveBox();
+    logWin.remove();
+    logWin = logList = logCount = null;
+    try {
+      localStorage.removeItem(OPEN_KEY);
+    } catch (_) {
+    }
+    const btn = document.querySelector('.chat-container .ext-chat-log');
+    if (btn)
+      btn.classList.remove('on');
+  }
+  function mountLog() {
+    const box = document.querySelector('.chat-container .chatbox');
+    if (!box || box.querySelector('.ext-chat-log'))
+      return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ext-chat-btn ext-chat-log' + (logWin ? ' on' : '');
+    b.dataset.tip = 'Chat log';
+    b.setAttribute('aria-label', 'Chat log');
+    b.innerHTML = ICON_SCROLL;
+    b.addEventListener('mousedown', e => e.stopPropagation());
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      logWin ? closeLog() : openLog();
+    });
+    box.appendChild(b);
+  }
+  function mountInput() {
+    const input = document.getElementById('chatbox-input');
+    if (!input || input.dataset.extWrapped)
+      return;
+    input.dataset.extWrapped = '1';
+    input.classList.add('ext-hidden-input');
+    const ta = document.createElement('textarea');
+    ta.className = 'ext-chat-ta';
+    ta.rows = 1;
+    ta.maxLength = input.maxLength > 0 ? input.maxLength : 100;
+    ta.spellcheck = false;
+    ta.placeholder = input.placeholder || 'Type your message here';
+    ta.value = input.value;
+    const grow = () => {
+      ta.style.height = 'auto';
+      const h = Math.min(ta.scrollHeight, 110);
+      ta.style.height = h + 'px';
+      ta.style.overflowY = ta.scrollHeight > 110 ? 'auto' : 'hidden';
+    };
+    const push = () => {
+      input.value = ta.value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    ta.addEventListener('input', () => {
+      push();
+      grow();
+    });
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        push();
+        input.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Enter',
+          code: 'Enter',
+          bubbles: true,
+          cancelable: true
+        }));
+        setTimeout(() => {
+          ta.value = input.value;
+          grow();
+        }, 0);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        ta.blur();
+      }
+    });
+    input.addEventListener('focus', () => {
+      ta.focus();
+      const n = ta.value.length;
+      ta.setSelectionRange(n, n);
+    });
+    input.after(ta);
+    grow();
+    setInterval(() => {
+      if (!ta.isConnected)
+        return;
+      if (document.activeElement !== ta && ta.value !== input.value) {
+        ta.value = input.value;
+        grow();
+      }
+    }, 250);
   }
   function mountLangs() {
     const box = document.querySelector('.chat-container .chatbox');
@@ -434,6 +895,12 @@
       hook(vm);
     mountLangs();
     mountClear();
+    mountLog();
+    mountInput();
+    if (!logWin && !logReopened && localStorage.getItem(OPEN_KEY) === '1' && document.body) {
+      logReopened = true;
+      openLog();
+    }
     if (observed !== c) {
       observed = c;
       observer.disconnect();

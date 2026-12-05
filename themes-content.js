@@ -51,6 +51,15 @@
 .themes-hint{font-size:11px;color:rgba(255,255,255,.45);padding:0 8px 6px;text-align:center;flex:none}
 #overlay{background-image:radial-gradient(rgba(0,17,33,calc(.75*var(--ext-bg-op,1))) 300px,rgba(0,0,0,calc(.75*var(--ext-bg-op,1)))) !important}
 #overlay > canvas{opacity:var(--ext-bg-op,1) !important}
+html.ext-chat-hidden .chat-container{display:none !important}
+.ext-section .ext-bind-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ext-section .ext-bind{all:unset;min-width:70px;max-width:150px;box-sizing:border-box;padding:3px 10px;border-radius:7px;cursor:pointer;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 12px Nunito,sans-serif;color:#fff;
+  background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);transition:border-color .15s,background .15s}
+.ext-section .ext-bind:hover{border-color:var(--themes-accent,#8ea1ff)}
+.ext-section .ext-bind.capturing{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);
+  background:rgba(255,255,255,.06);animation:ext-bind-pulse 1s ease-in-out infinite}
+@keyframes ext-bind-pulse{50%{box-shadow:0 0 10px var(--themes-accent,#8ea1ff)}}
 `;
   const OP_KEY = 'extBgOpacity';
   let bgOp = ((() => {
@@ -103,9 +112,121 @@
       span.textContent = inp.value + '%';
     });
     opts.appendChild(row);
+    opts.appendChild(bindRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
   }
+  const BIND_KEY = 'extHideChatBind';
+  const HIDDEN_KEY = 'extChatHidden';
+  const MODS = new Set([
+    'ControlLeft',
+    'ControlRight',
+    'ShiftLeft',
+    'ShiftRight',
+    'AltLeft',
+    'AltRight',
+    'MetaLeft',
+    'MetaRight'
+  ]);
+  const ls = {
+    get: k => {
+      try {
+        return localStorage.getItem(k);
+      } catch (_) {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+      } catch (_) {
+      }
+    }
+  };
+  const comboOf = e => {
+    if (MODS.has(e.code))
+      return null;
+    const p = [];
+    if (e.ctrlKey)
+      p.push('Ctrl');
+    if (e.altKey)
+      p.push('Alt');
+    if (e.shiftKey)
+      p.push('Shift');
+    if (e.metaKey)
+      p.push('Meta');
+    p.push(e.code || e.key);
+    return p.join('+');
+  };
+  const bindLabel = b => b ? b.split('+').map(x => x.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ')).join(' + ') : 'None';
+  function setChatHidden(h) {
+    root.classList.toggle('ext-chat-hidden', h);
+    ls.set(HIDDEN_KEY, h ? '1' : null);
+  }
+  setChatHidden(ls.get(HIDDEN_KEY) === '1');
+  let capturing = null;
+  function stopCapture() {
+    if (!capturing)
+      return;
+    capturing.btn.classList.remove('capturing');
+    capturing.btn.textContent = bindLabel(ls.get(BIND_KEY));
+    capturing = null;
+  }
+  function bindRow(refRow) {
+    const r = refRow.cloneNode(false);
+    r.removeAttribute('tip');
+    r.classList.add('ext-bind-row');
+    r.append(document.createTextNode('Hide Chat '));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ext-bind';
+    btn.title = 'Click, then press a key or combination. Esc cancels, Backspace clears';
+    btn.textContent = bindLabel(ls.get(BIND_KEY));
+    btn.addEventListener('mousedown', e => e.stopPropagation());
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (capturing)
+        return stopCapture();
+      capturing = { btn };
+      btn.classList.add('capturing');
+      btn.textContent = 'Press keys\u2026';
+    });
+    r.appendChild(btn);
+    return r;
+  }
+  document.addEventListener('keydown', e => {
+    if (capturing) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.code === 'Escape')
+        return stopCapture();
+      if ((e.code === 'Backspace' || e.code === 'Delete') && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+        ls.set(BIND_KEY, null);
+        return stopCapture();
+      }
+      const c = comboOf(e);
+      if (!c)
+        return;
+      ls.set(BIND_KEY, c);
+      return stopCapture();
+    }
+    const bind = ls.get(BIND_KEY);
+    if (!bind)
+      return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
+      return;
+    if (comboOf(e) !== bind)
+      return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat)
+      setChatHidden(!root.classList.contains('ext-chat-hidden'));
+  }, true);
+  document.addEventListener('mousedown', e => {
+    if (capturing && !e.target.closest('.ext-bind'))
+      stopCapture();
+  }, true);
   function applyCss() {
     let st = document.getElementById(STYLE_ID);
     if (!st) {
