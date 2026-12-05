@@ -157,6 +157,9 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     const cont = document.querySelector('.content.fade-box > .container');
     if (!cont || cont.querySelector('.ext-section'))
       return;
+    const isSettings = [...cont.querySelectorAll('.section > .header')].some(h => /^(Renderer|Game)/.test(h.textContent.trim()));
+    if (!isSettings)
+      return;
     const ref = cont.querySelector('.section');
     const refRow = cont.querySelector('.option-row');
     if (!ref || !refRow || !ref.querySelector('.header') || !ref.querySelector('.options'))
