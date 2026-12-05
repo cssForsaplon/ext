@@ -135,6 +135,20 @@
 #ext-chatlog .lg-btn.sure{background:#b3261e;border-color:#ff6b61}
 #ext-chatlog .lg-time{color:var(--lg-acc)}
 #ext-chatlog .lg-list{scrollbar-color:color-mix(in srgb,var(--lg-acc) 70%,transparent) transparent}
+#ext-chatlog .lg-row{position:relative;padding-right:22px}
+#ext-chatlog .lg-pin{all:unset;position:absolute;right:2px;top:3px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px;color:#fff;opacity:0;transition:opacity .15s,color .15s}
+#ext-chatlog .lg-pin svg{width:12px;height:12px}
+#ext-chatlog .lg-row:hover .lg-pin{opacity:.55}
+#ext-chatlog .lg-pin:hover{opacity:1 !important;color:var(--lg-acc)}
+#ext-chatlog .lg-row.pinned .lg-pin{opacity:1;color:var(--lg-acc)}
+#ext-chatlog .lg-row.pinned{background:color-mix(in srgb,var(--lg-acc) 10%,transparent)}
+#ext-chatlog .lg-pins{flex:none;max-height:32%;overflow-y:auto;margin:6px 8px 0 10px;padding:4px;border-radius:9px;background:color-mix(in srgb,var(--lg-acc) 12%,rgba(0,0,0,.2));border:1px solid color-mix(in srgb,var(--lg-acc) 35%,transparent);scrollbar-width:thin}
+#ext-chatlog .lg-pins[hidden]{display:none}
+#ext-chatlog .lg-pins .lg-row{cursor:pointer;background:none}
+#ext-chatlog .lg-pins .lg-row:hover{background:rgba(255,255,255,.07)}
+#ext-chatlog .lg-pday{font:700 10px Nunito,sans-serif;color:#fff;opacity:.45;margin-right:5px}
+#ext-chatlog .lg-row.flash{animation:ext-lg-flash 1.2s ease-out}
+@keyframes ext-lg-flash{0%,30%{background:color-mix(in srgb,var(--lg-acc) 40%,transparent)}}
 .chat-container .message-text[data-ext-time]::after{content:"  " attr(data-ext-time);font-size:11px;
   color:var(--themes-accent,#8ea1ff);opacity:.85;white-space:nowrap}
 .chat-container .message-row[data-ext-tr]::after{content:"\\2014  " attr(data-ext-tr);display:block;margin:1px 0 2px 10px;
@@ -439,9 +453,12 @@
   const HIST_KEY = 'extChatHistory';
   const HIST_MAX = 3000;
   const BOX_KEY = 'extChatLogBox';
-  const OPEN_KEY = 'extChatLogOpen';
-  let logReopened = false;
+  try {
+    localStorage.removeItem('extChatLogOpen');
+  } catch (_) {
+  }
   const ICON_SCROLL = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + '<path d="M7 6.2v11.6M17 6.2v11.6"/><path d="M5.6 3.2h12.2a1.8 1.8 0 0 1 0 3.6H6.2"/><path d="M6.2 6.8a1.8 1.8 0 1 1-.6-3.6"/>' + '<path d="M18.4 20.8H6.2a1.8 1.8 0 0 1 0-3.6h11.6"/><path d="M17.8 17.2a1.8 1.8 0 1 1 .6 3.6"/>' + '<path d="M9.6 10h4.8M9.6 12.6h4.8M9.6 15.2h3"/></g></svg>';
+  const ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 1 4-2 2-4-4-5 5-1-1 5-5-4-4 2-2 4 1 4-4z" fill="currentColor"/></svg>';
   let history = ((() => {
     try {
       const a = JSON.parse(localStorage.getItem(HIST_KEY));
@@ -493,8 +510,12 @@
     if (!e.x)
       return;
     history.push(e);
-    if (history.length > HIST_MAX)
-      history.splice(0, history.length - HIST_MAX);
+    if (history.length > HIST_MAX) {
+      let drop = history.length - HIST_MAX;
+      history = history.filter(x => drop > 0 && !x.p ? (drop--, false) : true);
+      if (logWin)
+        renderLog();
+    }
     saveHist();
     if (logWin)
       appendRow(e, history[history.length - 2]);
@@ -530,7 +551,72 @@
     x.className = 'lg-text';
     x.textContent = e.x;
     r.appendChild(x);
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'lg-pin';
+    pin.title = e.p ? 'Unpin' : 'Pin';
+    pin.innerHTML = ICON_PIN;
+    pin.addEventListener('click', ev => {
+      ev.stopPropagation();
+      togglePin(e);
+    });
+    r.appendChild(pin);
+    if (e.p)
+      r.classList.add('pinned');
     return r;
+  }
+  let logPins = null;
+  function renderPins() {
+    if (!logPins)
+      return;
+    const pins = history.filter(e => e.p);
+    logPins.replaceChildren(...pins.map(e => {
+      const row = rowEl(e);
+      const d = document.createElement('span');
+      d.className = 'lg-pday';
+      d.textContent = dayOf(e.t);
+      row.insertBefore(d, row.firstChild);
+      row.addEventListener('click', () => {
+        const i = history.indexOf(e);
+        const el = logList && logList.querySelector('[data-i="' + i + '"]');
+        if (el) {
+          el.scrollIntoView({ block: 'center' });
+          el.classList.remove('flash');
+          void el.offsetWidth;
+          el.classList.add('flash');
+        }
+      });
+      return row;
+    }));
+    logPins.hidden = !pins.length;
+  }
+  function togglePin(e) {
+    if (e.p)
+      delete e.p;
+    else
+      e.p = 1;
+    saveHist();
+    const top = logList ? logList.scrollTop : 0;
+    renderLog();
+    if (logList)
+      logList.scrollTop = top;
+  }
+  const lineOf = e => '[' + dayOf(e.t) + ' ' + fmt(e.t) + ']' + (e.s ? ' [' + e.s + ']' : '') + ' ' + (e.n ? e.n + ': ' : '') + e.x;
+  function downloadLog() {
+    const pins = history.filter(e => e.p);
+    let txt = '';
+    const NL = '\r\n';
+    if (pins.length)
+      txt += '=== Pinned ===' + NL + pins.map(lineOf).join(NL) + NL + NL + '=== Chat log ===' + NL;
+    txt += history.map(lineOf).join(NL) + NL;
+    const d = new Date();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + txt], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'chat-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function dayEl(t) {
     const d = document.createElement('div');
@@ -550,7 +636,9 @@
     for (const e of history) {
       if (!prev || dayOf(prev.t) !== dayOf(e.t))
         frag.appendChild(dayEl(e.t));
-      frag.appendChild(rowEl(e));
+      const row = rowEl(e);
+      row.dataset.i = String(history.indexOf(e));
+      frag.appendChild(row);
       prev = e;
     }
     if (!history.length) {
@@ -561,6 +649,7 @@
     }
     logList.replaceChildren(frag);
     logList.scrollTop = logList.scrollHeight;
+    renderPins();
     setCount();
   }
   function appendRow(e, prev) {
@@ -572,7 +661,9 @@
       empty.remove();
     if (!prev || dayOf(prev.t) !== dayOf(e.t))
       logList.appendChild(dayEl(e.t));
-    logList.appendChild(rowEl(e));
+    const row = rowEl(e);
+    row.dataset.i = String(history.length - 1);
+    logList.appendChild(row);
     if (stick)
       logList.scrollTop = logList.scrollHeight;
     setCount();
@@ -638,10 +729,13 @@
       clearTimeout(sureTimer);
       clear.classList.remove('sure');
       clear.textContent = 'Clear';
-      history = [];
+      history = history.filter(e => e.p);
       clearTimeout(histTimer);
       try {
-        localStorage.removeItem(HIST_KEY);
+        if (history.length)
+          localStorage.setItem(HIST_KEY, JSON.stringify(history));
+        else
+          localStorage.removeItem(HIST_KEY);
       } catch (_) {
       }
       renderLog();
@@ -652,7 +746,16 @@
     x.title = 'Close';
     x.textContent = '\xD7';
     x.addEventListener('click', closeLog);
-    head.append(title, logCount, clear, x);
+    const dl = document.createElement('button');
+    dl.type = 'button';
+    dl.className = 'lg-btn';
+    dl.title = 'Download as .txt';
+    dl.textContent = 'TXT';
+    dl.addEventListener('click', downloadLog);
+    head.append(title, logCount, dl, clear, x);
+    logPins = document.createElement('div');
+    logPins.className = 'lg-pins';
+    logPins.hidden = true;
     logList = document.createElement('div');
     logList.className = 'lg-list';
     const rollTop = document.createElement('div');
@@ -665,7 +768,7 @@
     edge.className = 'lg-edge';
     const paper = document.createElement('div');
     paper.className = 'lg-paper';
-    paper.append(head, logList);
+    paper.append(head, logPins, logList);
     wrap.append(edge, paper);
     logWin.append(rollTop, wrap, rollBot);
     const tear = () => {
@@ -740,10 +843,6 @@
       rsTimer = setTimeout(saveBox, 300);
     }).observe(logWin);
     renderLog();
-    try {
-      localStorage.setItem(OPEN_KEY, '1');
-    } catch (_) {
-    }
     const btn = document.querySelector('.chat-container .ext-chat-log');
     if (btn)
       btn.classList.add('on');
@@ -753,11 +852,7 @@
       return;
     saveBox();
     logWin.remove();
-    logWin = logList = logCount = null;
-    try {
-      localStorage.removeItem(OPEN_KEY);
-    } catch (_) {
-    }
+    logWin = logList = logCount = logPins = null;
     const btn = document.querySelector('.chat-container .ext-chat-log');
     if (btn)
       btn.classList.remove('on');
@@ -943,10 +1038,6 @@
     mountLog();
     mountInput();
     fitPill();
-    if (!logWin && !logReopened && localStorage.getItem(OPEN_KEY) === '1' && document.body && c.getClientRects().length) {
-      logReopened = true;
-      openLog();
-    }
     if (observed !== c) {
       observed = c;
       observer.disconnect();
