@@ -138,7 +138,59 @@
         changed = true;
       });
     }
+    send(data) {
+      if (keyAt)
+        noteSend(data);
+      return super.send(data);
+    }
   }
+  let keyAt = 0;
+  const lags = [];
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.target !== document.body && !(e.target instanceof HTMLCanvasElement))
+      return;
+    keyAt = e.timeStamp || performance.now();
+  }, true);
+  function noteSend(data) {
+    const now = performance.now();
+    if (now - keyAt > 500) {
+      keyAt = 0;
+      return;
+    }
+    let op = -1;
+    if (data instanceof ArrayBuffer)
+      op = data.byteLength ? new Uint8Array(data)[0] : -1;
+    else if (ArrayBuffer.isView(data) && data.byteLength)
+      op = new Uint8Array(data.buffer, data.byteOffset, 1)[0];
+    if (op === -1 || op === 16)
+      return;
+    lags.push(now - keyAt);
+    if (lags.length > 20)
+      lags.shift();
+    keyAt = 0;
+    showLag();
+  }
+  let lagEl = null;
+  function showLag() {
+    const stats = document.querySelector('.stats');
+    if (!stats)
+      return;
+    if (!lagEl || !lagEl.isConnected) {
+      lagEl = document.createElement('div');
+      lagEl.className = 'ext-input-lag';
+      lagEl.title = 'Key press to packet sent (last, average of 20)';
+    }
+    if (lagEl.parentElement !== stats)
+      stats.appendChild(lagEl);
+    if (!lags.length) {
+      lagEl.textContent = 'Input: -';
+      return;
+    }
+    const last = lags[lags.length - 1];
+    const avg = lags.reduce((a, b) => a + b, 0) / lags.length;
+    lagEl.textContent = 'Input: ' + last.toFixed(1) + ' ms (avg ' + avg.toFixed(1) + ')';
+  }
+  setInterval(showLag, 1000);
   window.WebSocket = HookedWS;
   function stateOf(group, pid, now) {
     let goneAt = 0, info = 0, play = 0, known = false;
