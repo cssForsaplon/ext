@@ -125,26 +125,6 @@ const THEMES = [
     glass: '16,10,28'
   },
   {
-    id: 'f-ember',
-    name: 'Flux Ember',
-    bg: 'flux',
-    colors: [
-      '#f97316',
-      '#facc15'
-    ],
-    speed: 0.4,
-    scale: 1.7,
-    glow: 2,
-    backgroundColor: '#120a06',
-    dots: [
-      '#7c2d12',
-      '#f97316',
-      '#facc15'
-    ],
-    accent: '#fb923c',
-    glass: '26,14,8'
-  },
-  {
     id: 'g-violet',
     name: 'Ghost Fibers',
     bg: 'fibers',
@@ -157,21 +137,6 @@ const THEMES = [
     ],
     accent: '#a78bfa',
     glass: '14,10,26'
-  },
-  {
-    id: 'g-cyan',
-    name: 'Ghost Cyan',
-    bg: 'fibers',
-    glowColor: '#22d3ee',
-    secondaryColor: '#3b82f6',
-    speed: 0.45,
-    dots: [
-      '#1e3a8a',
-      '#22d3ee',
-      '#cffafe'
-    ],
-    accent: '#22d3ee',
-    glass: '6,16,26'
   },
   {
     id: 'g-rose',
