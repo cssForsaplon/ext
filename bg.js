@@ -1863,7 +1863,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
         0.3
       ]
     ];
-    const CAMERA = 4, LEVELS = 5, COUNT = 900, INTRO = 3.2;
+    const CAMERA = 4, LEVELS = 5, COUNT = 1300, INTRO = 3.2;
     const smooth = x => {
       const t = Math.min(1, Math.max(0, x));
       return t * t * t * (t * (t * 6 - 15) + 10);
@@ -2013,14 +2013,14 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
         0,
         0,
         0
-      ];
+      ], P = new Float32Array(10);
     function drawLevel(level, g, k) {
       const W = view.w, H = view.h, half = H / 2, cx = W / 2, cy = H / 2;
       const introAge = intro;
       g.setTransform(k, 0, 0, k, 0, 0);
       g.clearRect(0, 0, W, H);
       g.lineJoin = 'round';
-      const spacing = 0.42 * Math.pow(DEPTHS[level] / CAMERA, 0.55) * half * (CAMERA / DEPTHS[level]) * 1.6;
+      const spacing = 0.42 * Math.pow(DEPTHS[level] / CAMERA, 0.55) * half * (CAMERA / DEPTHS[level]) * 0.9;
       const drift = time * 0.045 * s.speed * half * CAMERA / DEPTHS[level];
       const ph = [
         [
@@ -2049,15 +2049,15 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
       for (let i = Math.floor(-drift / spacing) - 1, n = i + Math.ceil(W / spacing) + 3; i < n; i++) {
         for (let j = -1, m = Math.ceil(H / spacing) + 1; j < m; j++) {
           const hsh = Math.abs(Math.sin(i * 127.1 + j * 311.7 + level * 74.7) * 43758.5453) % 1;
-          if (hsh > 0.45)
+          if (hsh > 0.62)
             continue;
           const x = (i + ph[0]) * spacing + drift, y = (j + ph[1]) * spacing;
           const blink = hsh < 0.035 ? 0.5 + 0.5 * Math.sin(time * (1.4 + hsh * 60) + hsh * 400) : 0;
           const reveal = smooth((introAge - level * 0.22 - 0.35 - x / W * 1.6) / 0.5);
-          const a = (0.28 + blink * 0.6) * FADE[level] * reveal;
+          const a = (0.3 + blink * 0.7) * Math.max(0.45, FADE[level]) * reveal;
           if (a < 0.01)
             continue;
-          const r = 3.5 * (1 + 0.3 * blink) * Math.min(1.3, Math.max(0.6, Math.sqrt(CAMERA / DEPTHS[level])));
+          const r = 2.6 * (1 + 0.4 * blink) * Math.min(1.3, Math.max(0.6, Math.sqrt(CAMERA / DEPTHS[level])));
           g.strokeStyle = css(mix(mk, [
             1,
             1,
@@ -2113,7 +2113,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
         }
         x += sh.ox;
         y += sh.oy;
-        const size = 0.062 * s.shardSize * sh.size * GROWTH[level] * appear * Math.sqrt(taper) * (1 - 0.45 * sh.lane * sh.lane) * persp * half;
+        const size = 0.05 * s.shardSize * sh.size * GROWTH[level] * appear * Math.sqrt(taper) * (1 - 0.45 * sh.lane * sh.lane) * persp * half;
         if (size < 0.4 || x < -80 || x > W + 80 || y < -80 || y > H + 80)
           continue;
         const wave = 0.8 * Math.sin(s.twist * (u * TAU * 0.6 + time * 0.08 + level * 1.7)) + 0.3 * Math.sin(u * TAU * 1.6 - time * 0.55 * s.speed + level * 0.9 + sh.lane * 0.7);
@@ -2123,43 +2123,62 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
         const ca = Math.cos(ang), sa = Math.sin(ang);
         const tone = mix(accentRgb, shardRgb, Math.min(1, Math.max(0, 0.5 - pt[1] * 0.45)));
         const body = mix(tone, mix(shardRgb, accentRgb, 0.5), sh.tint * 0.3);
-        const glint = Math.pow(1 - Math.abs(face), 2.2);
-        g.beginPath();
-        for (let q = 0; q < sh.pts.length; q++) {
-          const px = sh.pts[q][0] * size, py = sh.pts[q][1] * size * (0.18 + 0.82 * Math.abs(face));
-          const X = x + px * ca - py * sa, Y = y + px * sa + py * ca;
-          q ? g.lineTo(X, Y) : g.moveTo(X, Y);
+        const fy = 0.16 + 0.84 * Math.abs(face);
+        const n = sh.pts.length;
+        let area = 0;
+        for (let q = 0; q < n; q++) {
+          const px = sh.pts[q][0] * size, py = sh.pts[q][1] * size * fy;
+          P[q * 2] = x + px * ca - py * sa;
+          P[q * 2 + 1] = y + px * sa + py * ca;
         }
+        for (let q = 0; q < n; q++) {
+          const j = (q + 1) % n;
+          area += P[q * 2] * P[j * 2 + 1] - P[j * 2] * P[q * 2 + 1];
+        }
+        const orient = area > 0 ? 1 : -1;
+        const turn = bank * 1.6 + sh.tint * 2.4;
+        const lx = Math.cos(-2.2 + turn * 0.6), ly = Math.sin(-2.2 + turn * 0.6);
+        const flare = Math.pow(Math.max(0, Math.sin(turn + time * 0.15)), 6) + sh.flash;
+        const vis = fade * appear;
+        g.beginPath();
+        for (let q = 0; q < n; q++)
+          q ? g.lineTo(P[q * 2], P[q * 2 + 1]) : g.moveTo(P[0], P[1]);
         g.closePath();
-        const lift = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(bank * 2 + 0.6));
-        g.fillStyle = css(mix(body, [
+        g.fillStyle = css(mix(mix(body, [
+          0,
+          0,
+          0
+        ], 0.4), mix(accentRgb, [
           1,
           1,
           1
-        ], 0.08 + glint * 0.3 + sh.flash * 0.4), (0.16 + 0.26 * lift + glint * 0.2 + sh.flash * 0.3) * fade * appear);
+        ], 0.45), Math.min(1, flare * 0.8)), Math.min(0.9, 0.2 + flare * 0.6) * vis);
         g.fill();
         g.globalCompositeOperation = 'lighter';
-        g.lineWidth = Math.max(0.7, size * 0.07);
-        g.strokeStyle = css(mix(mix(body, accentRgb, 0.4), [
-          1,
-          1,
-          1
-        ], 0.5 + glint * 0.4), Math.min(1, (0.3 + 0.35 * lift + glint * 0.9 + sh.flash) * fade * appear));
+        g.lineWidth = Math.max(0.55, size * 0.045);
+        g.strokeStyle = css(mix(body, accentRgb, 0.6), 0.3 * vis);
         g.stroke();
-        if (glint + lift * 0.4 > 0.45) {
-          const a0 = sh.pts[0], a1 = sh.pts[1 % sh.pts.length];
-          const k0 = 0.75, fy = 0.18 + 0.82 * Math.abs(face);
-          const x0 = x + (a0[0] * k0 * ca - a0[1] * fy * k0 * sa) * size, y0 = y + (a0[0] * k0 * sa + a0[1] * fy * k0 * ca) * size;
-          const x1 = x + (a1[0] * 0.3 * ca - a1[1] * fy * 0.3 * sa) * size, y1 = y + (a1[0] * 0.3 * sa + a1[1] * fy * 0.3 * ca) * size;
-          g.lineWidth = Math.max(0.6, size * 0.05);
-          g.strokeStyle = css([
+        let lit = 0;
+        g.beginPath();
+        for (let q = 0; q < n; q++) {
+          const j = (q + 1) % n;
+          const ex = P[j * 2] - P[q * 2], ey = P[j * 2 + 1] - P[q * 2 + 1];
+          const el = Math.hypot(ex, ey) || 1;
+          const nx2 = ey / el * orient, ny2 = -ex / el * orient;
+          const k = nx2 * lx + ny2 * ly;
+          if (k > 0.35) {
+            g.moveTo(P[q * 2], P[q * 2 + 1]);
+            g.lineTo(P[j * 2], P[j * 2 + 1]);
+            lit = Math.max(lit, k);
+          }
+        }
+        if (lit > 0) {
+          g.lineWidth = Math.max(0.7, size * 0.06);
+          g.strokeStyle = css(mix(mix(body, accentRgb, 0.55), [
             1,
-            0.97,
+            1,
             1
-          ], Math.min(1, (glint + lift * 0.4 - 0.45) * 1.4) * fade * appear);
-          g.beginPath();
-          g.moveTo(x0, y0);
-          g.lineTo(x1, y1);
+          ], 0.3 + 0.35 * lit), Math.min(1, 0.25 + lit * 0.75 + flare * 0.5) * vis);
           g.stroke();
         }
         g.globalCompositeOperation = 'source-over';
