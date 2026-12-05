@@ -1800,11 +1800,479 @@ void main(){vec2 uv=gl_FragCoord.xy/uResolution;ivec2 cell=ivec2(floor(gl_FragCo
       }
     };
   }
+  function createShards() {
+    const canvas = makeCanvas('shards', '#07050d');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx)
+      return null;
+    const TAU = Math.PI * 2;
+    const DEPTHS = [
+      2.7,
+      3.9,
+      5.6,
+      8.1,
+      11.6
+    ];
+    const SHARE = [
+      0.26,
+      0.23,
+      0.2,
+      0.17,
+      0.14
+    ];
+    const GROWTH = [
+      1,
+      1.3,
+      1.8,
+      2.6,
+      3.6
+    ];
+    const FADE = [
+      1,
+      0.8,
+      0.55,
+      0.36,
+      0.24
+    ];
+    const BLUR = [
+      0,
+      0,
+      1.2,
+      2.6,
+      4.2
+    ];
+    const SLOPES = [
+      [
+        0.2,
+        -0.78
+      ],
+      [
+        -0.72,
+        0.02
+      ],
+      [
+        0.58,
+        -0.06
+      ],
+      [
+        -0.24,
+        0.62
+      ],
+      [
+        0.8,
+        0.3
+      ]
+    ];
+    const CAMERA = 4, LEVELS = 5, COUNT = 900, INTRO = 3.2;
+    const smooth = x => {
+      const t = Math.min(1, Math.max(0, x));
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    };
+    let seed = 1337;
+    const rnd = () => {
+      seed = seed + 1831565813 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    const shards = [];
+    let made = 0;
+    for (let level = 0; level < LEVELS; level++) {
+      const amount = level === LEVELS - 1 ? COUNT - made : Math.round(COUNT * SHARE[level]);
+      made += amount;
+      for (let i = 0; i < amount; i++) {
+        const fam = rnd(), pts = [];
+        if (fam < 0.55) {
+          const sp = 0.17 + rnd() * 0.15;
+          pts.push([
+            1,
+            (rnd() - 0.5) * 0.08
+          ], [
+            -0.5 - rnd() * 0.25,
+            sp * (0.8 + rnd() * 0.4)
+          ], [
+            -0.5 - rnd() * 0.25,
+            -sp * (0.8 + rnd() * 0.4)
+          ]);
+        } else if (fam < 0.8) {
+          const sp = 0.2 + rnd() * 0.14;
+          pts.push([
+            1,
+            0
+          ], [
+            (rnd() - 0.3) * 0.5,
+            sp
+          ], [
+            -0.55 - rnd() * 0.2,
+            (rnd() - 0.5) * 0.1
+          ], [
+            (rnd() - 0.3) * 0.5,
+            -sp * (0.8 + rnd() * 0.4)
+          ]);
+        } else {
+          const n = rnd() < 0.5 ? 4 : 5, st = 0.4 + rnd() * 0.3, turn = rnd() * TAU;
+          for (let k = 0; k < n; k++) {
+            const a = turn + (k + (rnd() - 0.5) * 0.6) * TAU / n;
+            pts.push([
+              Math.cos(a),
+              Math.sin(a) * st
+            ]);
+          }
+        }
+        let mx = 0, my = 0;
+        for (const p of pts) {
+          mx += p[0] / pts.length;
+          my += p[1] / pts.length;
+        }
+        const flat = rnd() * 2 - 1;
+        shards.push({
+          level,
+          pts: pts.map(p => [
+            p[0] - mx,
+            p[1] - my
+          ]),
+          phase: (i + rnd()) / amount,
+          lane: Math.sign(flat) * Math.pow(Math.abs(flat), 0.85),
+          size: 0.6 + rnd() * rnd() * 1.25,
+          yaw: (rnd() - 0.5) * 0.36,
+          bank: (rnd() - 0.5) * 0.5,
+          tint: rnd(),
+          arrive: rnd(),
+          flutter: rnd() * TAU,
+          rate: 0.5 + rnd() * 0.5,
+          ox: 0,
+          oy: 0,
+          vx: 0,
+          vy: 0,
+          flash: 0
+        });
+      }
+    }
+    const ribbon = (level, s, out) => {
+      const sl = SLOPES[level];
+      out[0] = -1.32 + 2.64 * s;
+      out[1] = sl[0] + (sl[1] - sl[0]) * s + 0.1 * Math.sin(s * TAU * 0.7 + level * 2.3) + 0.045 * Math.sin(s * TAU * 1.9 + level);
+      out[2] = DEPTHS[level] + 0.35 * Math.sin(s * Math.PI * 1.4 + level * 1.9);
+      return out;
+    };
+    const layers = DEPTHS.map(() => document.createElement('canvas'));
+    const lctx = layers.map(c => c.getContext('2d'));
+    const view = {
+      w: 0,
+      h: 0,
+      ratio: 1
+    };
+    const pointer = {
+      x: 0,
+      y: 0,
+      inside: false,
+      presence: 0
+    };
+    const rings = [];
+    let s = null, time = 0, travel = 0, intro = 0, shardRgb = [
+        0.54,
+        0.42,
+        0.74
+      ], accentRgb = [
+        0.66,
+        0.33,
+        0.97
+      ], bgRgb = [
+        0.03,
+        0.02,
+        0.05
+      ];
+    const css = (c, a) => 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + a.toFixed(3) + ')';
+    const mix = (a, b, t) => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t
+    ];
+    function resize() {
+      view.ratio = Math.min(window.devicePixelRatio || 1, 2);
+      view.w = innerWidth;
+      view.h = innerHeight;
+      canvas.width = Math.round(view.w * view.ratio);
+      canvas.height = Math.round(view.h * view.ratio);
+      layers.forEach((c, i) => {
+        const k = i < 2 ? view.ratio : i === 2 ? 0.75 : 0.5;
+        c.width = Math.max(1, Math.round(view.w * k));
+        c.height = Math.max(1, Math.round(view.h * k));
+        c.k = k;
+      });
+    }
+    const pt = [
+        0,
+        0,
+        0
+      ], pa = [
+        0,
+        0,
+        0
+      ], pb = [
+        0,
+        0,
+        0
+      ];
+    function drawLevel(level, g, k) {
+      const W = view.w, H = view.h, half = H / 2, cx = W / 2, cy = H / 2;
+      const introAge = intro;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.clearRect(0, 0, W, H);
+      g.lineJoin = 'round';
+      const spacing = 0.42 * Math.pow(DEPTHS[level] / CAMERA, 0.55) * half * (CAMERA / DEPTHS[level]) * 1.6;
+      const drift = time * 0.045 * s.speed * half * CAMERA / DEPTHS[level];
+      const ph = [
+        [
+          0.37,
+          0.61
+        ],
+        [
+          0.83,
+          0.12
+        ],
+        [
+          0.21,
+          0.88
+        ],
+        [
+          0.66,
+          0.44
+        ],
+        [
+          0.05,
+          0.27
+        ]
+      ][level];
+      const mk = mix(shardRgb, accentRgb, 0.4);
+      g.lineWidth = 1.2;
+      for (let i = Math.floor(-drift / spacing) - 1, n = i + Math.ceil(W / spacing) + 3; i < n; i++) {
+        for (let j = -1, m = Math.ceil(H / spacing) + 1; j < m; j++) {
+          const hsh = Math.abs(Math.sin(i * 127.1 + j * 311.7 + level * 74.7) * 43758.5453) % 1;
+          if (hsh > 0.45)
+            continue;
+          const x = (i + ph[0]) * spacing + drift, y = (j + ph[1]) * spacing;
+          const blink = hsh < 0.035 ? 0.5 + 0.5 * Math.sin(time * (1.4 + hsh * 60) + hsh * 400) : 0;
+          const reveal = smooth((introAge - level * 0.22 - 0.35 - x / W * 1.6) / 0.5);
+          const a = (0.28 + blink * 0.6) * FADE[level] * reveal;
+          if (a < 0.01)
+            continue;
+          const r = 3.5 * (1 + 0.3 * blink) * Math.min(1.3, Math.max(0.6, Math.sqrt(CAMERA / DEPTHS[level])));
+          g.strokeStyle = css(mix(mk, [
+            1,
+            1,
+            1
+          ], 0.35), a);
+          g.beginPath();
+          g.moveTo(x - r, y);
+          g.lineTo(x + r, y);
+          g.moveTo(x, y - r);
+          g.lineTo(x, y + r);
+          g.stroke();
+        }
+      }
+      const fade = FADE[level];
+      for (const sh of shards) {
+        if (sh.level !== level)
+          continue;
+        let u = (sh.phase + travel / (1 + level * 0.15)) % 1;
+        const begin = level * 0.22 + Math.max(0, u - 0.1) * (INTRO - 1 - 4 * 0.22) + sh.arrive * 0.15;
+        const appear = smooth((introAge - begin) / 0.9);
+        if (appear <= 0.001)
+          continue;
+        ribbon(level, u, pt);
+        ribbon(level, Math.max(0, u - 0.004), pa);
+        ribbon(level, Math.min(1, u + 0.004), pb);
+        const d = pt[2], persp = CAMERA / d;
+        let tx = pb[0] - pa[0], ty = -(pb[1] - pa[1]);
+        const tl = Math.hypot(tx, ty) || 1;
+        tx /= tl;
+        ty /= tl;
+        const nx = -ty, ny = tx;
+        const width = s.spread * (0.15 + 0.035 * DEPTHS[level]) * (0.8 + 0.3 * Math.sin(u * TAU * 1.3 + level * 0.8)) * persp * half;
+        const taper = smooth(u / 0.12) * smooth((1 - u) / 0.12);
+        const billow = 0.16 * Math.sin(u * TAU * 1.3 - time * 0.5 * s.speed + level * 1.1) * (0.4 + 0.6 * taper) * half * 0.6;
+        let x = cx + pt[0] * cx + nx * (sh.lane * width + billow);
+        let y = cy - pt[1] * half + ny * (sh.lane * width + billow);
+        if (pointer.presence > 0.01) {
+          const dx = x - pointer.x, dy = y - pointer.y, dist = Math.hypot(dx, dy) || 1;
+          const reach = 150 * persp;
+          const f = pointer.presence * s.mouseStrength * Math.exp(-(dist * dist) / (reach * reach)) * 2600 * persp;
+          sh.vx += dx / dist * f * 0.016;
+          sh.vy += dy / dist * f * 0.016;
+        }
+        for (const rg of rings) {
+          const rad = Math.max(0, rg.age - level * 0.07) * Math.hypot(W, H) * 0.55;
+          const dist = Math.hypot(x - rg.x, y - rg.y);
+          const band = Math.exp(-((dist - rad) * (dist - rad)) / 1800) * (1 - rg.age / 2.6) * (1 - rg.age / 2.6);
+          if (band > 0.02) {
+            sh.flash = Math.max(sh.flash, band * 0.9);
+            sh.vx += (x - rg.x) / (dist || 1) * band * 40;
+            sh.vy += (y - rg.y) / (dist || 1) * band * 40;
+          }
+        }
+        x += sh.ox;
+        y += sh.oy;
+        const size = 0.062 * s.shardSize * sh.size * GROWTH[level] * appear * Math.sqrt(taper) * (1 - 0.45 * sh.lane * sh.lane) * persp * half;
+        if (size < 0.4 || x < -80 || x > W + 80 || y < -80 || y > H + 80)
+          continue;
+        const wave = 0.8 * Math.sin(s.twist * (u * TAU * 0.6 + time * 0.08 + level * 1.7)) + 0.3 * Math.sin(u * TAU * 1.6 - time * 0.55 * s.speed + level * 0.9 + sh.lane * 0.7);
+        const bank = Math.tanh(wave + sh.bank + 0.06 * Math.sin(time * sh.rate + sh.flutter));
+        const face = Math.cos(bank * 1.35);
+        const ang = Math.atan2(ty, tx) + sh.yaw + 0.05 * Math.sin(time * sh.rate * 0.7 + sh.flutter);
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const tone = mix(accentRgb, shardRgb, Math.min(1, Math.max(0, 0.5 - pt[1] * 0.45)));
+        const body = mix(tone, mix(shardRgb, accentRgb, 0.5), sh.tint * 0.3);
+        const glint = Math.pow(1 - Math.abs(face), 2.2);
+        g.beginPath();
+        for (let q = 0; q < sh.pts.length; q++) {
+          const px = sh.pts[q][0] * size, py = sh.pts[q][1] * size * (0.18 + 0.82 * Math.abs(face));
+          const X = x + px * ca - py * sa, Y = y + px * sa + py * ca;
+          q ? g.lineTo(X, Y) : g.moveTo(X, Y);
+        }
+        g.closePath();
+        const lift = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(bank * 2 + 0.6));
+        g.fillStyle = css(mix(body, [
+          1,
+          1,
+          1
+        ], 0.08 + glint * 0.3 + sh.flash * 0.4), (0.16 + 0.26 * lift + glint * 0.2 + sh.flash * 0.3) * fade * appear);
+        g.fill();
+        g.globalCompositeOperation = 'lighter';
+        g.lineWidth = Math.max(0.7, size * 0.07);
+        g.strokeStyle = css(mix(mix(body, accentRgb, 0.4), [
+          1,
+          1,
+          1
+        ], 0.5 + glint * 0.4), Math.min(1, (0.3 + 0.35 * lift + glint * 0.9 + sh.flash) * fade * appear));
+        g.stroke();
+        if (glint + lift * 0.4 > 0.45) {
+          const a0 = sh.pts[0], a1 = sh.pts[1 % sh.pts.length];
+          const k0 = 0.75, fy = 0.18 + 0.82 * Math.abs(face);
+          const x0 = x + (a0[0] * k0 * ca - a0[1] * fy * k0 * sa) * size, y0 = y + (a0[0] * k0 * sa + a0[1] * fy * k0 * ca) * size;
+          const x1 = x + (a1[0] * 0.3 * ca - a1[1] * fy * 0.3 * sa) * size, y1 = y + (a1[0] * 0.3 * sa + a1[1] * fy * 0.3 * ca) * size;
+          g.lineWidth = Math.max(0.6, size * 0.05);
+          g.strokeStyle = css([
+            1,
+            0.97,
+            1
+          ], Math.min(1, (glint + lift * 0.4 - 0.45) * 1.4) * fade * appear);
+          g.beginPath();
+          g.moveTo(x0, y0);
+          g.lineTo(x1, y1);
+          g.stroke();
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+    }
+    function render() {
+      const W = view.w, H = view.h, r = view.ratio;
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.65);
+      bg.addColorStop(0, css(mix(bgRgb, accentRgb, 0.07), 1));
+      bg.addColorStop(1, css(bgRgb, 1));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      for (let level = LEVELS - 1; level >= 0; level--) {
+        const c = layers[level];
+        drawLevel(level, lctx[level], c.k);
+        ctx.globalCompositeOperation = 'lighter';
+        if (level <= 1 && s.glow > 0) {
+          ctx.filter = 'blur(' + (8 + level * 4) + 'px)';
+          ctx.globalAlpha = s.glow * 0.55;
+          ctx.drawImage(c, 0, 0, W, H);
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.filter = BLUR[level] ? 'blur(' + BLUR[level] + 'px)' : 'none';
+        ctx.drawImage(c, 0, 0, W, H);
+        ctx.filter = 'none';
+      }
+      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, css(bgRgb, s.vignette * 2.2));
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, W, H);
+    }
+    const onMove = e => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.inside = true;
+    };
+    const onLeave = () => {
+      pointer.inside = false;
+    };
+    const onDown = e => {
+      if (e.button !== 0)
+        return;
+      if (e.target instanceof Element && e.target.closest('button,a,input,select,textarea,.fade-box,.ext-section'))
+        return;
+      rings.push({
+        x: e.clientX,
+        y: e.clientY,
+        age: 0
+      });
+      if (rings.length > 4)
+        rings.shift();
+    };
+    return {
+      canvas,
+      set(t) {
+        s = {
+          speed: t.speed ?? 1,
+          spread: t.spread ?? 1,
+          twist: t.twist ?? 1,
+          shardSize: t.shardSize ?? 1,
+          glow: t.glow ?? 0.35,
+          vignette: t.vignette ?? 0.3,
+          mouseStrength: t.mouseStrength ?? 0.6
+        };
+        shardRgb = rgb(t.shardColor, shardRgb);
+        accentRgb = rgb(t.accentColor, accentRgb);
+        bgRgb = rgb(t.backgroundColor, bgRgb);
+      },
+      start() {
+        addEventListener('pointermove', onMove, { passive: true });
+        addEventListener('pointerdown', onDown, { passive: true });
+        document.documentElement.addEventListener('pointerleave', onLeave);
+      },
+      stop() {
+        removeEventListener('pointermove', onMove);
+        removeEventListener('pointerdown', onDown);
+        document.documentElement.removeEventListener('pointerleave', onLeave);
+        pointer.inside = false;
+      },
+      tick(dt) {
+        if (view.w !== innerWidth || view.h !== innerHeight || view.ratio !== Math.min(window.devicePixelRatio || 1, 2))
+          resize();
+        time += dt;
+        intro += dt;
+        travel += dt * 0.012 * s.speed;
+        pointer.presence += ((pointer.inside ? 1 : 0) - pointer.presence) * (1 - Math.exp(-dt / 0.25));
+        for (const rg of rings)
+          rg.age += dt;
+        while (rings.length && rings[0].age > 2.6)
+          rings.shift();
+        const steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
+        for (const sh of shards) {
+          for (let k = 0; k < steps; k++) {
+            sh.vx += (-24 * sh.ox - 7.5 * sh.vx) * h;
+            sh.vy += (-24 * sh.oy - 7.5 * sh.vy) * h;
+            sh.ox += sh.vx * h;
+            sh.oy += sh.vy * h;
+          }
+          sh.flash *= Math.exp(-dt / 0.45);
+        }
+        render();
+      }
+    };
+  }
   const makers = {
     waves: createWaves,
     flux: createFlux,
     fibers: createFibers,
-    snow: createSnow
+    snow: createSnow,
+    shards: createShards
   };
   const made = {};
   let active = null, theme = null, raf = 0, last = 0, running = false;

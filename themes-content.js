@@ -111,8 +111,6 @@ html.ext-hudt-card .leaderboard-title{color:var(--themes-accent,#8ea1ff) !import
 html.ext-hudt-outline #leaderboard,html.ext-hudt-outline #hud .stats{
   background:rgba(0,0,0,.12) !important;border:2px solid rgba(255,255,255,.55);border-radius:10px;box-shadow:none}
 html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
-/* theme switch effect */
-#ext-theme-fx{position:fixed;inset:0;z-index:2147483500;pointer-events:none}
 /* first-run tour */
 #ext-tour{position:fixed;inset:0;z-index:2147483550;pointer-events:auto}
 #ext-tour .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.62);outline:2px solid var(--themes-accent,#8ea1ff);
@@ -737,186 +735,6 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     box.append(t, row);
     return box;
   }
-  let fxBusy = false;
-  function themeFx(t, done) {
-    if (fxBusy || !document.body)
-      return done();
-    fxBusy = true;
-    const cv = document.createElement('canvas');
-    cv.id = 'ext-theme-fx';
-    const dpr = 1;
-    const W = innerWidth, H = innerHeight;
-    cv.width = W * dpr;
-    cv.height = H * dpr;
-    document.body.appendChild(cv);
-    const g = cv.getContext('2d');
-    g.scale(dpr, dpr);
-    const col = t.snowColor || t.wave || t.colors && t.colors[0] || t.glowColor || t.accent || '#8ea1ff';
-    const cols = t.colors || [
-      col,
-      t.secondaryColor || col
-    ];
-    const kind = t.bg || 'plain';
-    const D = kind === 'plain' ? 650 : kind === 'flux' || kind === 'fibers' ? 1100 : 950;
-    const rnd = (a, b) => a + Math.random() * (b - a);
-    const parts = [];
-    if (kind === 'snow')
-      for (let i = 0; i < 650; i++)
-        parts.push({
-          x: rnd(-W * 1.2, W * 0.2),
-          y: rnd(-H * 0.6, H),
-          s: rnd(1.5, 6),
-          v: rnd(1.1, 1.9),
-          w: rnd(-0.2, 0.25),
-          r: rnd(0, 6.28)
-        });
-    if (kind === 'flux')
-      for (let i = 0; i < 140; i++)
-        parts.push({
-          y: rnd(-0.2, 1.2) * H,
-          d: rnd(0, 0.3),
-          len: rnd(0.25, 0.7) * W,
-          c: cols[i % cols.length],
-          wd: rnd(1, 3.5)
-        });
-    if (kind === 'fibers')
-      for (let i = 0; i < 90; i++)
-        parts.push({
-          a: rnd(0, 6.28),
-          d: rnd(0, 0.25),
-          c: i % 3 ? col : t.secondaryColor || '#fff',
-          wd: rnd(0.8, 2.6),
-          k: rnd(0.7, 1.3)
-        });
-    let glow = null;
-    if (kind === 'fibers') {
-      glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) * 0.6);
-      glow.addColorStop(0, col);
-      glow.addColorStop(1, 'rgba(0,0,0,.9)');
-    }
-    const t0 = performance.now();
-    let applied = false;
-    const env = p => Math.sin(Math.PI * Math.min(1, Math.max(0, p)));
-    const frame = now => {
-      const p = (now - t0) / D;
-      if (!applied && p >= 0.5) {
-        applied = true;
-        done();
-      }
-      if (p >= 1) {
-        cv.remove();
-        fxBusy = false;
-        return;
-      }
-      g.clearRect(0, 0, W, H);
-      const e = env(p);
-      if (kind === 'snow') {
-        g.fillStyle = 'rgba(235,242,255,' + 0.55 * e + ')';
-        g.fillRect(0, 0, W, H);
-        g.strokeStyle = col;
-        g.fillStyle = col;
-        g.lineCap = 'round';
-        g.shadowColor = col;
-        for (const f of parts) {
-          const x = f.x + p * W * 2.2 * f.v, y = f.y + p * H * 0.55 * f.v + Math.sin(p * 9 + f.r) * 14;
-          const len = f.s * 3.2 * f.v;
-          g.globalAlpha = Math.min(1, e * 1.6) * (0.45 + f.s / 12);
-          g.shadowBlur = f.s * 1.5;
-          g.lineWidth = f.s * 0.8;
-          g.beginPath();
-          g.moveTo(x - len, y - len * 0.25);
-          g.lineTo(x, y);
-          g.stroke();
-          g.beginPath();
-          g.arc(x, y, f.s * 0.55, 0, 6.29);
-          g.fill();
-        }
-        g.shadowBlur = 0;
-        g.globalAlpha = 1;
-      } else if (kind === 'waves') {
-        const top = H * (1.05 - 1.25 * e);
-        const grd = g.createLinearGradient(0, top, 0, H);
-        grd.addColorStop(0, col);
-        grd.addColorStop(1, 'rgba(0,10,25,.95)');
-        g.fillStyle = grd;
-        g.beginPath();
-        g.moveTo(0, H);
-        for (let x = 0; x <= W + 20; x += 20)
-          g.lineTo(x, top + Math.sin(x / 90 + p * 14) * 26 + Math.sin(x / 37 - p * 9) * 9);
-        g.lineTo(W, H);
-        g.closePath();
-        g.globalAlpha = 0.96;
-        g.fill();
-        g.globalAlpha = 1;
-      } else if (kind === 'flux') {
-        g.fillStyle = 'rgba(5,5,15,' + 0.78 * e + ')';
-        g.fillRect(0, 0, W, H);
-        g.globalCompositeOperation = 'lighter';
-        g.lineCap = 'round';
-        for (const l of parts) {
-          const q = (p - l.d) / 0.7;
-          if (q <= 0 || q >= 1)
-            continue;
-          const k = q * q * (3 - 2 * q);
-          const a = Math.sin(Math.PI * q);
-          const x = -l.len + k * (W + l.len * 2);
-          g.strokeStyle = l.c;
-          g.globalAlpha = a * 0.18;
-          g.lineWidth = l.wd * 6;
-          g.beginPath();
-          g.moveTo(x, l.y);
-          g.lineTo(x + l.len, l.y - l.len * 0.18);
-          g.stroke();
-          g.globalAlpha = a * 0.9;
-          g.lineWidth = l.wd;
-          g.stroke();
-        }
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'source-over';
-      } else if (kind === 'fibers') {
-        const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) * 0.6;
-        g.globalAlpha = 0.85 * e;
-        g.fillStyle = glow;
-        g.fillRect(0, 0, W, H);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'lighter';
-        g.lineCap = 'round';
-        for (const fb of parts) {
-          const q = (p - fb.d) / 0.72;
-          if (q <= 0 || q >= 1)
-            continue;
-          const k = 1 - Math.pow(1 - q, 3);
-          const r1 = R * k * fb.k, r0 = r1 * 0.35;
-          const a = Math.sin(Math.PI * q);
-          g.strokeStyle = fb.c;
-          g.beginPath();
-          g.moveTo(cx + Math.cos(fb.a) * r0, cy + Math.sin(fb.a) * r0);
-          g.quadraticCurveTo(cx + Math.cos(fb.a + 0.3) * (r0 + r1) / 2, cy + Math.sin(fb.a + 0.3) * (r0 + r1) / 2, cx + Math.cos(fb.a) * r1, cy + Math.sin(fb.a) * r1);
-          g.globalAlpha = a * 0.2;
-          g.lineWidth = fb.wd * 5;
-          g.stroke();
-          g.globalAlpha = a * 0.9;
-          g.lineWidth = fb.wd;
-          g.stroke();
-        }
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'source-over';
-      } else {
-        const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
-        const hole = R * (1 - e);
-        g.fillStyle = col;
-        g.globalAlpha = 0.9;
-        g.beginPath();
-        g.rect(0, 0, W, H);
-        g.moveTo(cx + Math.max(0, hole), cy);
-        g.arc(cx, cy, Math.max(0, hole), 0, 6.29, true);
-        g.fill('evenodd');
-        g.globalAlpha = 1;
-      }
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  }
   const TOUR_KEY = 'extTourDone';
   const ls2 = k => {
     try {
@@ -1087,11 +905,7 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     box.appendChild(tag);
   }
   function pick(id) {
-    const t = THEMES.find(x => x.id === id) || THEMES[0];
-    if (t.id === current.id)
-      apply(id);
-    else
-      themeFx(t, () => apply(id));
+    apply(id);
     try {
       chrome.storage.local.set({ theme: id }).catch(() => {
       });
