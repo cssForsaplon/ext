@@ -133,6 +133,20 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
 #ext-tour button.next{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 45%,transparent);border-color:var(--themes-accent,#8ea1ff)}
 #ext-tour button.skip{background:none;border-color:transparent;opacity:.6}
 #ext-tour button.skip:hover{opacity:1}
+/* menu blocks come in one after another */
+@keyframes ext-block-in{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+#overlay .ext-block-in{animation:ext-block-in .55s cubic-bezier(.2,.8,.3,1) both;animation-delay:var(--ext-d,0s)}
+/* Specular Play button */
+#play-button.ext-spec{position:relative;isolation:isolate;overflow:visible !important;
+  background:color-mix(in srgb,var(--themes-accent,#ffffff) 10%,rgba(255,255,255,.03)) !important;
+  border:0 !important;box-shadow:0 10px 24px -14px rgba(0,0,0,.45) !important;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#play-button.ext-spec:hover{background:color-mix(in srgb,var(--themes-accent,#ffffff) 18%,rgba(255,255,255,.04)) !important}
+#play-button.ext-spec:active{transform:scale(.97)}
+#play-button.ext-spec:disabled{opacity:.55}
+#play-button .ext-spec-light{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);pointer-events:none;z-index:1;display:block}
+/* custom fonts */
+html.ext-font *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]){font-family:var(--ext-font) !important}
+html.ext-font-dancing body{letter-spacing:.01em}
 @keyframes ext-bind-pulse{50%{box-shadow:0 0 10px var(--themes-accent,#8ea1ff)}}
 `;
   const OP_KEY = 'extBgOpacity';
@@ -189,6 +203,7 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     opts.appendChild(row);
     opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
     opts.appendChild(hudRow(refRow));
+    opts.appendChild(fontRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
   }
@@ -881,6 +896,425 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     };
     show();
   }
+  const FONT_KEY = 'extFont';
+  const FONTS = [
+    [
+      'default',
+      'Default',
+      '',
+      ''
+    ],
+    [
+      'pixel',
+      'Pixel',
+      '\'Pixelify Sans\',monospace',
+      'Pixelify+Sans:wght@400;600;700'
+    ],
+    [
+      'dancing',
+      'Script',
+      '\'Dancing Script\',cursive',
+      'Dancing+Script:wght@500;700'
+    ]
+  ];
+  function setFont(id) {
+    const ft = FONTS.find(x => x[0] === id) || FONTS[0];
+    for (const [k] of FONTS)
+      root.classList.toggle('ext-font-' + k, k === ft[0] && k !== 'default');
+    root.classList.toggle('ext-font', ft[0] !== 'default');
+    if (ft[2])
+      root.style.setProperty('--ext-font', ft[2]);
+    else
+      root.style.removeProperty('--ext-font');
+    if (ft[3] && !document.getElementById('ext-font-' + ft[0])) {
+      const link = document.createElement('link');
+      link.id = 'ext-font-' + ft[0];
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=' + ft[3] + '&display=swap';
+      (document.head || root).appendChild(link);
+    }
+    try {
+      ft[0] === 'default' ? localStorage.removeItem(FONT_KEY) : localStorage.setItem(FONT_KEY, ft[0]);
+    } catch (_) {
+    }
+  }
+  setFont(((() => {
+    try {
+      return localStorage.getItem(FONT_KEY) || 'default';
+    } catch (_) {
+      return 'default';
+    }
+  })()));
+  function fontRow(refRow) {
+    const row = refRow.cloneNode(false);
+    row.removeAttribute('tip');
+    row.classList.add('ext-bind-row');
+    row.append(document.createTextNode('Font '));
+    const sel = document.createElement('select');
+    sel.className = 'ext-bind';
+    const cur = ((() => {
+      try {
+        return localStorage.getItem(FONT_KEY) || 'default';
+      } catch (_) {
+        return 'default';
+      }
+    })());
+    for (const [id, name, fam] of FONTS) {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = name;
+      if (fam)
+        o.style.fontFamily = fam;
+      if (id === cur)
+        o.selected = true;
+      sel.appendChild(o);
+    }
+    for (const ev of [
+        'mousedown',
+        'keydown',
+        'wheel'
+      ])
+      sel.addEventListener(ev, e => e.stopPropagation());
+    sel.addEventListener('change', () => setFont(sel.value));
+    row.appendChild(sel);
+    return row;
+  }
+  let menuWasShown = false;
+  function enterBlocks() {
+    const ov = overlay();
+    if (!ov)
+      return;
+    const boxes = [...ov.querySelectorAll('.fade-box')].filter(b => {
+      if (b.parentElement.closest('.fade-box') || b.closest('.modal'))
+        return false;
+      const rc = b.getBoundingClientRect();
+      return rc.width > 0 && rc.height > 0;
+    });
+    boxes.sort((a, b) => {
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      return Math.abs(ra.left - rb.left) > 40 ? ra.left - rb.left : ra.top - rb.top;
+    });
+    boxes.forEach((b, i) => {
+      b.classList.remove('ext-block-in');
+      void b.offsetWidth;
+      b.style.setProperty('--ext-d', (i * 0.12).toFixed(2) + 's');
+      b.classList.add('ext-block-in');
+      setTimeout(() => b.classList.remove('ext-block-in'), 600 + i * 120 + 100);
+    });
+  }
+  const SPEC_VS = '#version 300 es\nin vec2 aPosition;void main(){gl_Position=vec4(aPosition,0.0,1.0);}';
+  const SPEC_FS = String.raw`#version 300 es
+precision highp float;
+uniform vec2 uCenter;uniform vec2 uHalf;uniform float uRadius;uniform float uPx;uniform float uSpot;uniform vec2 uEntry;
+uniform vec3 uLineColor;uniform vec3 uBaseColor;uniform float uIntensity;uniform vec2 uWindow;uniform float uThickness;uniform float uGlow;
+out vec4 outColor;
+float roundedBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}
+float loopPosition(vec2 p,vec2 b,float r){vec2 inner=b-r;float arc=1.5707963*r;float quarter=inner.x+inner.y+arc;vec2 a=abs(p);vec2 q=a-inner;
+  float s=q.x>0.0&&q.y>0.0?inner.y+atan(q.y,q.x)*r:(q.x>q.y?min(a.y,inner.y):inner.y+arc+inner.x-min(a.x,inner.x));
+  if(p.x<0.0)s=p.y>=0.0?2.0*quarter-s:2.0*quarter+s;else if(p.y<0.0)s=4.0*quarter-s;return s/max(4.0*quarter,0.0001);}
+float lobe(float position,float center){float gap=abs(fract(position-center+0.5)-0.5);return 1.0-smoothstep(uWindow.x,uWindow.x+uWindow.y,gap);}
+void main(){
+  vec2 p=gl_FragCoord.xy-uCenter;float d=roundedBox(p,uHalf,uRadius);float position=loopPosition(p,uHalf,uRadius);
+  float key=lobe(position,uSpot);float back=lobe(position,uSpot+0.5);float streak=key+back*0.45;
+  float width=max(uThickness*uPx*mix(1.0,max(key,back),0.6),0.35);
+  float band=smoothstep(-width-0.6,-width+0.6,d)*(1.0-smoothstep(-0.6,0.6,d));
+  float hair=smoothstep(-uPx-0.6,-uPx+0.6,d)*(1.0-smoothstep(-0.6,0.6,d));
+  float inside=1.0-smoothstep(-0.6,0.6,d);vec2 pool=(p-uEntry)/(uHalf.y*vec2(1.6,1.1));
+  float glow=streak*0.2*exp(-abs(d+width*0.5)/(5.0*uPx))+inside*0.08*exp(-dot(pool,pool));
+  float light=clamp((band*streak+glow*uGlow)*uIntensity,0.0,1.0);
+  vec4 base=vec4(uBaseColor,1.0)*hair*0.6;outColor=vec4(uLineColor,1.0)*light+base*(1.0-light);
+}`;
+  const SPEC = {
+    radius: 10,
+    intensity: 1,
+    idle: 0.35,
+    shineSize: 10,
+    shineFade: 34,
+    thickness: 1.2,
+    glow: 1,
+    proximity: 250,
+    PAD: 24
+  };
+  const wrap01 = v => v - Math.floor(v);
+  const specLoop = (x, y, hx, hy, r) => {
+    const ix = hx - r, iy = hy - r, arc = Math.PI / 2 * r, quarter = ix + iy + arc;
+    const ax = Math.abs(x), ay = Math.abs(y), qx = ax - ix, qy = ay - iy;
+    let sp;
+    if (qx > 0 && qy > 0)
+      sp = iy + Math.atan2(qy, qx) * r;
+    else if (qx > qy)
+      sp = Math.min(ay, iy);
+    else
+      sp = iy + arc + ix - Math.min(ax, ix);
+    if (x < 0)
+      sp = y >= 0 ? 2 * quarter - sp : 2 * quarter + sp;
+    else if (y < 0)
+      sp = 4 * quarter - sp;
+    return wrap01(sp / Math.max(4 * quarter, 0.0001));
+  };
+  const specRim = (pos, hx, hy, r) => {
+    const ix = hx - r, iy = hy - r, arc = Math.PI / 2 * r, quarter = ix + iy + arc;
+    let sp = wrap01(pos) * 4 * quarter, sx = 1, sy = 1;
+    if (sp > 3 * quarter) {
+      sp = 4 * quarter - sp;
+      sy = -1;
+    } else if (sp > 2 * quarter) {
+      sp -= 2 * quarter;
+      sx = -1;
+      sy = -1;
+    } else if (sp > quarter) {
+      sp = 2 * quarter - sp;
+      sx = -1;
+    }
+    let x = ix - (sp - iy - arc), y = hy;
+    if (sp <= iy) {
+      x = hx;
+      y = sp;
+    } else if (sp <= iy + arc) {
+      const a = (sp - iy) / Math.max(r, 0.0001);
+      x = ix + Math.cos(a) * r;
+      y = iy + Math.sin(a) * r;
+    }
+    return [
+      x * sx,
+      y * sy
+    ];
+  };
+  const specProbe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const specRgb = v => {
+    specProbe.clearRect(0, 0, 1, 1);
+    specProbe.fillStyle = '#ffffff';
+    specProbe.fillStyle = v || '#ffffff';
+    specProbe.fillRect(0, 0, 1, 1);
+    const d = specProbe.getImageData(0, 0, 1, 1).data;
+    return [
+      d[0] / 255,
+      d[1] / 255,
+      d[2] / 255
+    ];
+  };
+  let spec = null;
+  function mountSpecular() {
+    const btn = document.getElementById('play-button');
+    if (!btn)
+      return;
+    if (spec && spec.btn === btn && spec.canvas.isConnected)
+      return;
+    if (spec)
+      spec.dispose();
+    const canvas = document.createElement('canvas');
+    canvas.className = 'ext-spec-light';
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false
+    });
+    if (!gl)
+      return;
+    const sh = (type, src) => {
+      const o = gl.createShader(type);
+      gl.shaderSource(o, src);
+      gl.compileShader(o);
+      return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null;
+    };
+    const vs = sh(gl.VERTEX_SHADER, SPEC_VS), fs2 = sh(gl.FRAGMENT_SHADER, SPEC_FS);
+    if (!vs || !fs2)
+      return;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs2);
+    gl.bindAttribLocation(prog, 0, 'aPosition');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+      return;
+    const U = {};
+    for (const n of [
+        'uCenter',
+        'uHalf',
+        'uRadius',
+        'uPx',
+        'uSpot',
+        'uEntry',
+        'uLineColor',
+        'uBaseColor',
+        'uIntensity',
+        'uWindow',
+        'uThickness',
+        'uGlow'
+      ])
+      U[n] = gl.getUniformLocation(prog, n);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1,
+      -1,
+      3,
+      -1,
+      -1,
+      3
+    ]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+    btn.classList.add('ext-spec');
+    btn.appendChild(canvas);
+    const view = {
+      w: 1,
+      h: 1,
+      ratio: 1
+    };
+    const pointer = {
+      x: 0,
+      y: 0,
+      known: false
+    };
+    const st = {
+      spot: 0,
+      level: 0,
+      press: 0,
+      ready: false
+    };
+    let raf = 0, last = 0;
+    const cr = () => Math.min(SPEC.radius, view.w / 2, view.h / 2);
+    const restSpot = () => {
+      const rr = cr(), inset = rr * (1 - Math.SQRT1_2);
+      return specLoop(inset - view.w / 2, view.h / 2 - inset, view.w / 2, view.h / 2, rr);
+    };
+    const aim = () => {
+      if (!pointer.known || btn.disabled)
+        return null;
+      const rc = btn.getBoundingClientRect();
+      const scale = rc.width / view.w || 1, hx = view.w / 2, hy = view.h / 2;
+      const x = (pointer.x - rc.left - rc.width / 2) / scale, y = (rc.top + rc.height / 2 - pointer.y) / scale;
+      const dist = Math.hypot(Math.max(Math.abs(x) - hx, 0), Math.max(Math.abs(y) - hy, 0));
+      const t = Math.min(1, Math.max(0, 1 - dist / SPEC.proximity)), near = t * t * (3 - 2 * t);
+      const nearest = specLoop(x, y, hx, hy, cr());
+      if (dist > 0)
+        return {
+          spot: nearest,
+          near
+        };
+      const depth = Math.min(1, Math.max(0, Math.min(hx - Math.abs(x), hy - Math.abs(y)) / (hy * 0.8)));
+      const sway = restSpot() - x / hx * 0.06 - y / hy * 0.02;
+      const off = sway - nearest - Math.round(sway - nearest);
+      return {
+        spot: wrap01(nearest + off * depth * depth * (3 - 2 * depth)),
+        near
+      };
+    };
+    const draw = () => {
+      const {w, h} = view, P = SPEC.PAD;
+      const sx = canvas.width / (w + P * 2), sy = canvas.height / (h + P * 2);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.uniform2f(U.uCenter, (P + w / 2) * sx, (P + h / 2) * sy);
+      gl.uniform2f(U.uHalf, w / 2 * sx, h / 2 * sy);
+      gl.uniform1f(U.uRadius, cr() * sx);
+      gl.uniform1f(U.uPx, view.ratio);
+      const rr = cr();
+      const [rx, ry] = specRim(st.spot, w / 2, h / 2, rr);
+      const pull = 1 - Math.min(0.35 * (h / 2), Math.hypot(rx, ry)) / Math.max(Math.hypot(rx, ry), 0.0001);
+      gl.uniform1f(U.uSpot, st.spot);
+      gl.uniform2f(U.uEntry, rx * pull * sx, ry * pull * sy);
+      gl.uniform3fv(U.uLineColor, specRgb(current.accent || '#ffffff'));
+      gl.uniform3fv(U.uBaseColor, specRgb('#525252'));
+      gl.uniform1f(U.uIntensity, SPEC.intensity * (st.level + st.press * 0.8));
+      gl.uniform2f(U.uWindow, SPEC.shineSize / 360 + st.press * 0.06, SPEC.shineFade / 360 + 0.0001);
+      gl.uniform1f(U.uThickness, SPEC.thickness);
+      gl.uniform1f(U.uGlow, SPEC.glow);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindVertexArray(null);
+    };
+    const frame = now => {
+      raf = 0;
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const target = aim();
+      const steering = !!target && target.near > 0;
+      if (!st.ready) {
+        st.spot = restSpot();
+        st.level = SPEC.idle;
+        st.ready = true;
+      }
+      let diff = (steering ? target.spot : restSpot()) - st.spot;
+      diff -= Math.round(diff);
+      st.spot = wrap01(st.spot + diff * (1 - Math.exp(-dt * 8)));
+      const level = SPEC.idle + (1 - SPEC.idle) * (target ? target.near : 0);
+      st.level += (level - st.level) * (1 - Math.exp(-dt * 7));
+      st.press *= Math.exp(-dt * 5);
+      draw();
+      if (Math.abs(diff) > 0.0002 || Math.abs(level - st.level) > 0.001 || st.press > 0.002)
+        raf = requestAnimationFrame(frame);
+      else
+        last = 0;
+    };
+    const wake = () => {
+      if (!raf)
+        raf = requestAnimationFrame(frame);
+    };
+    const measure = () => {
+      view.w = Math.max(1, btn.offsetWidth);
+      view.h = Math.max(1, btn.offsetHeight);
+      view.ratio = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.max(1, Math.round((view.w + SPEC.PAD * 2) * view.ratio));
+      canvas.height = Math.max(1, Math.round((view.h + SPEC.PAD * 2) * view.ratio));
+      if (st.ready)
+        draw();
+      wake();
+    };
+    const onMove = e => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.known = true;
+      wake();
+    };
+    const onDown = e => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.known = true;
+      if (!btn.disabled)
+        st.press = 1;
+      wake();
+    };
+    const onLeave = () => {
+      pointer.known = false;
+      wake();
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(btn);
+    addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerleave', onLeave);
+    btn.addEventListener('pointerdown', onDown);
+    measure();
+    spec = {
+      btn,
+      canvas,
+      wake: () => {
+        if (st.ready)
+          draw();
+        wake();
+      },
+      dispose() {
+        cancelAnimationFrame(raf);
+        ro.disconnect();
+        removeEventListener('pointermove', onMove);
+        root.removeEventListener('pointerleave', onLeave);
+        btn.removeEventListener('pointerdown', onDown);
+        canvas.remove();
+        btn.classList.remove('ext-spec');
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose)
+          lose.loseContext();
+        spec = null;
+      }
+    };
+  }
   function mountTag() {
     const box = document.querySelector('.social-container');
     if (!box || box.querySelector('.themes-tag'))
@@ -920,6 +1354,8 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     sync();
     if (swap)
       swap.setActive(current.id);
+    if (spec)
+      spec.wake();
   }
   applyCss();
   const stored = ((() => {
@@ -949,10 +1385,15 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     setInterval(() => {
       watchOverlay();
       mountExt();
-      if (menuShown()) {
+      const shownNow = menuShown();
+      if (shownNow && !menuWasShown)
+        setTimeout(enterBlocks, 30);
+      menuWasShown = shownNow;
+      if (shownNow) {
         if (ready)
           mountTab();
         mountTag();
+        mountSpecular();
         if (ready && !tourEl && !ls2(TOUR_KEY)) {
           tourWait = tourWait || Date.now();
           if (Date.now() - tourWait > 1500)
