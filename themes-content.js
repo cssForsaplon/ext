@@ -188,6 +188,22 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     opts.appendChild(row);
     opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
     opts.appendChild(hudRow(refRow));
+    const tr = refRow.cloneNode(false);
+    tr.removeAttribute('tip');
+    tr.classList.add('ext-bind-row');
+    tr.append(document.createTextNode('Tour '));
+    const tb = document.createElement('button');
+    tb.type = 'button';
+    tb.className = 'ext-bind';
+    tb.textContent = 'Show';
+    tb.title = 'Show the quick tour of ext again';
+    tb.addEventListener('mousedown', e => e.stopPropagation());
+    tb.addEventListener('click', e => {
+      e.stopPropagation();
+      startTour(true);
+    });
+    tr.appendChild(tb);
+    opts.appendChild(tr);
     sec.append(head, opts);
     cont.prepend(sec);
   }
@@ -779,8 +795,8 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     }
   ];
   let tourEl = null;
-  function startTour() {
-    if (tourEl || ls2(TOUR_KEY))
+  function startTour(force) {
+    if (tourEl || !force && ls2(TOUR_KEY))
       return;
     let i = 0;
     tourEl = document.createElement('div');
