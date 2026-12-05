@@ -943,7 +943,7 @@
     mountLog();
     mountInput();
     fitPill();
-    if (!logWin && !logReopened && localStorage.getItem(OPEN_KEY) === '1' && document.body) {
+    if (!logWin && !logReopened && localStorage.getItem(OPEN_KEY) === '1' && document.body && c.getClientRects().length) {
       logReopened = true;
       openLog();
     }
