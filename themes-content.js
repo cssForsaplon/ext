@@ -154,11 +154,9 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
   }
   setOp(bgOp);
   function mountExt() {
-    const cont = document.querySelector('.content.fade-box > .container');
+    const isSettings = c => [...c.querySelectorAll('.section > .header')].some(h => /^(Renderer|Game)/.test(h.textContent.trim()));
+    const cont = [...document.querySelectorAll('.content.fade-box > .container')].find(isSettings);
     if (!cont || cont.querySelector('.ext-section'))
-      return;
-    const isSettings = [...cont.querySelectorAll('.section > .header')].some(h => /^(Renderer|Game)/.test(h.textContent.trim()));
-    if (!isSettings)
       return;
     const ref = cont.querySelector('.section');
     const refRow = cont.querySelector('.option-row');
