@@ -88,27 +88,27 @@ html.ext-hud-edit .ext-hud-settle{transition:translate .34s cubic-bezier(.34,1.4
 .themes-pane .ext-hudt-row button.sel{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 35%,transparent);border-color:var(--themes-accent,#8ea1ff)}
 .themes-pane .ext-hudt-row i{width:12px;height:12px;border-radius:3px;display:block}
 /* HUD themes: leaderboard, stats, minimap */
-html[class*="ext-hudt-"] #leaderboard,html[class*="ext-hudt-"] #hud .stats,html[class*="ext-hudt-"] .minimap-wrapper{box-sizing:border-box;
+html[class*="ext-hudt-"] #leaderboard,html[class*="ext-hudt-"] #hud .stats{box-sizing:border-box;
   transition:background .25s,border-color .25s,box-shadow .25s}
 html[class*="ext-hudt-"] #leaderboard,html[class*="ext-hudt-"] #hud .stats{padding:8px 12px !important;margin:8px !important}
-html.ext-hudt-glass #leaderboard,html.ext-hudt-glass #hud .stats,html.ext-hudt-glass .minimap-wrapper{
+html.ext-hudt-glass #leaderboard,html.ext-hudt-glass #hud .stats{
   background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,0) 45%),rgba(var(--ext-glass-rgb,0,17,33),.42) !important;
   backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,.12);
   border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
-html.ext-hudt-neon #leaderboard,html.ext-hudt-neon #hud .stats,html.ext-hudt-neon .minimap-wrapper{
+html.ext-hudt-neon #leaderboard,html.ext-hudt-neon #hud .stats{
   background:rgba(0,0,0,.45) !important;border:1px solid var(--themes-accent,#8ea1ff);border-radius:10px;
   box-shadow:0 0 14px color-mix(in srgb,var(--themes-accent,#8ea1ff) 70%,transparent),inset 0 0 12px color-mix(in srgb,var(--themes-accent,#8ea1ff) 30%,transparent)}
 html.ext-hudt-neon #leaderboard,html.ext-hudt-neon #hud .stats{text-shadow:0 0 6px var(--themes-accent,#8ea1ff)}
 html.ext-hudt-neon .leaderboard-title{color:var(--themes-accent,#8ea1ff) !important}
-html.ext-hudt-minimal #leaderboard,html.ext-hudt-minimal #hud .stats,html.ext-hudt-minimal .minimap-wrapper{background:transparent !important;
+html.ext-hudt-minimal #leaderboard,html.ext-hudt-minimal #hud .stats{background:transparent !important;
   border:0;box-shadow:none}
 html.ext-hudt-minimal #leaderboard,html.ext-hudt-minimal #hud .stats{text-shadow:0 1px 3px rgba(0,0,0,.9)}
 html.ext-hudt-minimal .leaderboard-title{font-size:11px !important;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
-html.ext-hudt-card #leaderboard,html.ext-hudt-card #hud .stats,html.ext-hudt-card .minimap-wrapper{
+html.ext-hudt-card #leaderboard,html.ext-hudt-card #hud .stats{
   background:rgba(var(--ext-glass-rgb,0,17,33),.92) !important;border-radius:14px;border:0;
   border-left:4px solid var(--themes-accent,#8ea1ff);box-shadow:0 16px 40px rgba(0,0,0,.55)}
 html.ext-hudt-card .leaderboard-title{color:var(--themes-accent,#8ea1ff) !important;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px;margin-bottom:4px}
-html.ext-hudt-outline #leaderboard,html.ext-hudt-outline #hud .stats,html.ext-hudt-outline .minimap-wrapper{
+html.ext-hudt-outline #leaderboard,html.ext-hudt-outline #hud .stats{
   background:rgba(0,0,0,.12) !important;border:2px solid rgba(255,255,255,.55);border-radius:10px;box-shadow:none}
 html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
 /* theme switch effect */
@@ -725,7 +725,7 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
     fxBusy = true;
     const cv = document.createElement('canvas');
     cv.id = 'ext-theme-fx';
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = 1;
     const W = innerWidth, H = innerHeight;
     cv.width = W * dpr;
     cv.height = H * dpr;
@@ -738,7 +738,7 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
       t.secondaryColor || col
     ];
     const kind = t.bg || 'plain';
-    const D = kind === 'plain' ? 650 : 950;
+    const D = kind === 'plain' ? 650 : kind === 'flux' || kind === 'fibers' ? 1100 : 950;
     const rnd = (a, b) => a + Math.random() * (b - a);
     const parts = [];
     if (kind === 'snow')
@@ -769,6 +769,12 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
           wd: rnd(0.8, 2.6),
           k: rnd(0.7, 1.3)
         });
+    let glow = null;
+    if (kind === 'fibers') {
+      glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+      glow.addColorStop(0, col);
+      glow.addColorStop(1, 'rgba(0,0,0,.9)');
+    }
     const t0 = performance.now();
     let applied = false;
     const env = p => Math.sin(Math.PI * Math.min(1, Math.max(0, p)));
@@ -824,55 +830,57 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
         g.fill();
         g.globalAlpha = 1;
       } else if (kind === 'flux') {
-        g.fillStyle = 'rgba(5,5,15,' + 0.75 * e + ')';
+        g.fillStyle = 'rgba(5,5,15,' + 0.78 * e + ')';
         g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = 'lighter';
+        g.lineCap = 'round';
         for (const l of parts) {
-          const q = (p - l.d) / 0.65;
+          const q = (p - l.d) / 0.7;
           if (q <= 0 || q >= 1)
             continue;
-          const x = -l.len + q * (W + l.len * 2);
-          const grd = g.createLinearGradient(x, 0, x + l.len, 0);
-          grd.addColorStop(0, 'rgba(0,0,0,0)');
-          grd.addColorStop(1, l.c);
-          g.strokeStyle = grd;
-          g.lineWidth = l.wd;
-          g.shadowColor = l.c;
-          g.shadowBlur = 14;
+          const k = q * q * (3 - 2 * q);
+          const a = Math.sin(Math.PI * q);
+          const x = -l.len + k * (W + l.len * 2);
+          g.strokeStyle = l.c;
+          g.globalAlpha = a * 0.18;
+          g.lineWidth = l.wd * 6;
           g.beginPath();
           g.moveTo(x, l.y);
           g.lineTo(x + l.len, l.y - l.len * 0.18);
           g.stroke();
-        }
-        g.shadowBlur = 0;
-        g.globalCompositeOperation = 'source-over';
-      } else if (kind === 'fibers') {
-        const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) * 0.6;
-        const rg = g.createRadialGradient(cx, cy, 0, cx, cy, R);
-        rg.addColorStop(0, col);
-        rg.addColorStop(1, 'rgba(0,0,0,.9)');
-        g.globalAlpha = 0.85 * e;
-        g.fillStyle = rg;
-        g.fillRect(0, 0, W, H);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'lighter';
-        for (const fb of parts) {
-          const q = Math.max(0, (p - fb.d) / 0.7);
-          if (q <= 0 || q >= 1)
-            continue;
-          const r1 = R * q * fb.k, r0 = r1 * 0.35;
-          g.strokeStyle = fb.c;
-          g.globalAlpha = 1 - q;
-          g.lineWidth = fb.wd;
-          g.shadowColor = fb.c;
-          g.shadowBlur = 12;
-          g.beginPath();
-          g.moveTo(cx + Math.cos(fb.a) * r0, cy + Math.sin(fb.a) * r0);
-          g.quadraticCurveTo(cx + Math.cos(fb.a + 0.3) * (r0 + r1) / 2, cy + Math.sin(fb.a + 0.3) * (r0 + r1) / 2, cx + Math.cos(fb.a) * r1, cy + Math.sin(fb.a) * r1);
+          g.globalAlpha = a * 0.9;
+          g.lineWidth = l.wd;
           g.stroke();
         }
         g.globalAlpha = 1;
-        g.shadowBlur = 0;
+        g.globalCompositeOperation = 'source-over';
+      } else if (kind === 'fibers') {
+        const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) * 0.6;
+        g.globalAlpha = 0.85 * e;
+        g.fillStyle = glow;
+        g.fillRect(0, 0, W, H);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'lighter';
+        g.lineCap = 'round';
+        for (const fb of parts) {
+          const q = (p - fb.d) / 0.72;
+          if (q <= 0 || q >= 1)
+            continue;
+          const k = 1 - Math.pow(1 - q, 3);
+          const r1 = R * k * fb.k, r0 = r1 * 0.35;
+          const a = Math.sin(Math.PI * q);
+          g.strokeStyle = fb.c;
+          g.beginPath();
+          g.moveTo(cx + Math.cos(fb.a) * r0, cy + Math.sin(fb.a) * r0);
+          g.quadraticCurveTo(cx + Math.cos(fb.a + 0.3) * (r0 + r1) / 2, cy + Math.sin(fb.a + 0.3) * (r0 + r1) / 2, cx + Math.cos(fb.a) * r1, cy + Math.sin(fb.a) * r1);
+          g.globalAlpha = a * 0.2;
+          g.lineWidth = fb.wd * 5;
+          g.stroke();
+          g.globalAlpha = a * 0.9;
+          g.lineWidth = fb.wd;
+          g.stroke();
+        }
+        g.globalAlpha = 1;
         g.globalCompositeOperation = 'source-over';
       } else {
         const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
