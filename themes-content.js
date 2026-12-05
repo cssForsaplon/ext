@@ -65,7 +65,10 @@ html.ext-hud-edit .stats *,html.ext-hud-edit .chat-container *,html.ext-hud-edit
 html.ext-hud-edit [data-ext-hud]::before{content:attr(data-ext-hud);position:absolute;top:-24px;left:0;padding:2px 8px;border-radius:6px;
   font:800 11px Nunito,sans-serif;color:#fff;background:var(--themes-accent,#8ea1ff);white-space:nowrap;pointer-events:none;z-index:5}
 html.ext-hud-edit .stats{position:relative}
-.ext-hud-dragging{outline-style:solid !important;opacity:.9}
+html.ext-hud-edit [data-ext-hud]{transition:translate .14s cubic-bezier(.2,.8,.3,1),scale .18s ease,box-shadow .18s ease,filter .18s ease}
+html.ext-hud-edit .ext-hud-dragging{outline-style:solid !important;scale:1.03;filter:brightness(1.08);
+  box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px var(--themes-accent,#8ea1ff)}
+html.ext-hud-edit .ext-hud-settle{transition:translate .34s cubic-bezier(.34,1.45,.5,1),scale .25s ease,box-shadow .25s ease}
 .ext-hud-tip{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:8px;
   padding:7px 8px 7px 14px;border-radius:12px;font:700 12px Nunito,sans-serif;color:#fff;
   background:rgba(var(--ext-glass-rgb,0,17,33),.7);border:1px solid color-mix(in srgb,var(--themes-accent,#8ea1ff) 55%,transparent);
@@ -384,12 +387,33 @@ html.ext-hud-edit .stats{position:relative}
     };
     d.el.style.translate = hudPos[d.sel].x + 'px ' + hudPos[d.sel].y + 'px';
   }, true);
+  const SNAP = 28;
   const endDrag = e => {
     if (!hudDrag || e.pointerId !== hudDrag.id)
       return;
     swallow(e);
-    hudDrag.el.classList.remove('ext-hud-dragging');
+    const d = hudDrag;
     hudDrag = null;
+    const p = hudPos[d.sel];
+    if (p) {
+      const left = d.r.left + (p.x - d.x0), top = d.r.top + (p.y - d.y0);
+      const right = left + d.r.width, bottom = top + d.r.height;
+      if (left < SNAP)
+        p.x -= left;
+      else if (innerWidth - right < SNAP)
+        p.x += innerWidth - right;
+      if (top < SNAP)
+        p.y -= top;
+      else if (innerHeight - bottom < SNAP)
+        p.y += innerHeight - bottom;
+      p.x = Math.round(p.x);
+      p.y = Math.round(p.y);
+    }
+    d.el.classList.remove('ext-hud-dragging');
+    d.el.classList.add('ext-hud-settle');
+    if (p)
+      d.el.style.translate = p.x + 'px ' + p.y + 'px';
+    setTimeout(() => d.el.classList.remove('ext-hud-settle'), 380);
     saveHud();
   };
   document.addEventListener('pointerup', endDrag, true);
