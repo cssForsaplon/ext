@@ -62,13 +62,13 @@ html.ext-hud-edit .stats,html.ext-hud-edit .chat-container,html.ext-hud-edit #le
   pointer-events:auto !important;cursor:move !important;outline:2px dashed var(--themes-accent,#8ea1ff);outline-offset:3px;
   border-radius:8px;background-color:color-mix(in srgb,var(--themes-accent,#8ea1ff) 10%,transparent);z-index:2147483000}
 html.ext-hud-edit .stats *,html.ext-hud-edit .chat-container *,html.ext-hud-edit #leaderboard *,html.ext-hud-edit .minimap-wrapper *{cursor:move !important}
-html.ext-hud-edit [data-ext-hud]::before{content:attr(data-ext-hud);position:absolute;top:-24px;left:0;padding:2px 8px;border-radius:6px;
+html.ext-hud-edit [data-ext-hud]::before{content:attr(data-ext-hud);position:absolute;top:-9px;left:8px;padding:2px 8px;border-radius:6px;
   font:800 11px Nunito,sans-serif;color:#fff;background:var(--themes-accent,#8ea1ff);white-space:nowrap;pointer-events:none;z-index:5}
 html.ext-hud-edit .stats{position:relative}
 html.ext-hud-edit [data-ext-hud]{transition:translate .14s cubic-bezier(.2,.8,.3,1),scale .18s ease,box-shadow .18s ease,filter .18s ease}
-html.ext-hud-edit .ext-hud-dragging{outline-style:solid !important;scale:1.03;filter:brightness(1.08);
+html.ext-hud-edit .ext-hud-dragging{transition:scale .18s ease,box-shadow .18s ease,filter .18s ease !important;outline-style:solid !important;scale:1.03;filter:brightness(1.08);
   box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px var(--themes-accent,#8ea1ff)}
-html.ext-hud-edit .ext-hud-settle{transition:translate .34s cubic-bezier(.34,1.45,.5,1),scale .25s ease,box-shadow .25s ease}
+html.ext-hud-edit .ext-hud-settle{transition:translate .45s cubic-bezier(.3,1.35,.5,1),scale .25s ease,box-shadow .25s ease}
 .ext-hud-tip{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:8px;
   padding:7px 8px 7px 14px;border-radius:12px;font:700 12px Nunito,sans-serif;color:#fff;
   background:rgba(var(--ext-glass-rgb,0,17,33),.7);border:1px solid color-mix(in srgb,var(--themes-accent,#8ea1ff) 55%,transparent);
@@ -426,10 +426,28 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
       sy: e.clientY,
       x0: p.x,
       y0: p.y,
-      r
+      r,
+      cx: p.x,
+      cy: p.y,
+      tx: p.x,
+      ty: p.y
     };
     el.classList.add('ext-hud-dragging');
+    requestAnimationFrame(glide);
   }, true);
+  function glide() {
+    const d = hudDrag;
+    if (!d)
+      return;
+    d.cx += (d.tx - d.cx) * 0.2;
+    d.cy += (d.ty - d.cy) * 0.2;
+    if (Math.abs(d.tx - d.cx) < 0.3)
+      d.cx = d.tx;
+    if (Math.abs(d.ty - d.cy) < 0.3)
+      d.cy = d.ty;
+    d.el.style.translate = d.cx.toFixed(1) + 'px ' + d.cy.toFixed(1) + 'px';
+    requestAnimationFrame(glide);
+  }
   document.addEventListener('pointermove', e => {
     if (!hudDrag || e.pointerId !== hudDrag.id)
       return;
@@ -442,7 +460,8 @@ html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
       x: Math.round(d.x0 + dx),
       y: Math.round(d.y0 + dy)
     };
-    d.el.style.translate = hudPos[d.sel].x + 'px ' + hudPos[d.sel].y + 'px';
+    d.tx = hudPos[d.sel].x;
+    d.ty = hudPos[d.sel].y;
   }, true);
   const SNAP = 28;
   const endDrag = e => {
