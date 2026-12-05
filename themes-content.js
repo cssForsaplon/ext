@@ -979,7 +979,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     row.appendChild(sel);
     return row;
   }
-  let menuWasShown = false;
+  let menuWasShown = false, blocksEntered = false;
   function enterBlocks() {
     const ov = overlay();
     if (!ov)
@@ -1386,8 +1386,10 @@ void main(){
       watchOverlay();
       mountExt();
       const shownNow = menuShown();
-      if (shownNow && !menuWasShown)
+      if (shownNow && !menuWasShown && !blocksEntered) {
+        blocksEntered = true;
         setTimeout(enterBlocks, 30);
+      }
       menuWasShown = shownNow;
       if (shownNow) {
         if (ready)
