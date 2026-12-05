@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         ext
-// @version      5.24.5
+// @version      5.24.6
 // @description  Selfeed player list and themes (self-contained, hooks WebSocket at document-start).
 // @match        *://selfeedtest.duckdns.org/*
 // @icon         https://raw.githubusercontent.com/cssForsaplon/ext/main/icons/icon64.png
