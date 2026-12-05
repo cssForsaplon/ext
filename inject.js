@@ -140,7 +140,7 @@
     }
   }
   window.WebSocket = HookedWS;
-  const FPS_CAP = 666;
+  const FPS_CAP = 333;
   const GAP = 1000 / FPS_CAP - 0.05;
   const nativeRaf = window.requestAnimationFrame.bind(window);
   const nativeCaf = window.cancelAnimationFrame.bind(window);
