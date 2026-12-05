@@ -227,24 +227,6 @@ const THEMES = [
     glass: '8,16,34'
   },
   {
-    id: 'a-shards',
-    name: 'Aero Shards',
-    bg: 'shards',
-    shardColor: '#896ABD',
-    accentColor: '#A855F7',
-    backgroundColor: '#07050d',
-    speed: 1,
-    glow: 0.35,
-    vignette: 0.3,
-    dots: [
-      '#2e1065',
-      '#a855f7',
-      '#e9d5ff'
-    ],
-    accent: '#a855f7',
-    glass: '14,8,26'
-  },
-  {
     id: 'mono',
     name: 'Mono Dark',
     panelA: '#2b2b2b',
