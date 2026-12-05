@@ -51,6 +51,18 @@
   background:rgba(var(--ext-glass-rgb,0,17,33),.55);border:1px solid rgba(255,255,255,.12);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .15s,color .15s,border-color .15s,transform .15s}
 .chat-container .ext-chat-log{right:50px}
+.chat-container .ext-chat-out{right:84px}
+.chat-container .ext-chat-out.on{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff)}
+.chat-container .ext-chat-out .lang{position:absolute;bottom:-4px;right:-5px;padding:0 3px;border-radius:4px;font:900 8px Nunito,sans-serif;
+  color:#fff;background:var(--themes-accent,#8ea1ff);line-height:12px}
+.ext-out-menu{position:fixed;z-index:2147483400;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border-radius:12px;
+  background:rgba(var(--ext-glass-rgb,0,17,33),.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 14px 36px rgba(0,0,0,.5);font:700 11px Nunito,sans-serif;color:#fff;animation:ext-log-in .15s ease-out}
+.ext-out-menu .t{grid-column:1/-1;padding:0 2px 4px;opacity:.7;font-weight:800}
+.ext-out-menu button{all:unset;cursor:pointer;text-align:center;padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.ext-out-menu button:hover{border-color:var(--themes-accent,#8ea1ff)}
+.ext-out-menu button.sel{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 40%,transparent);border-color:var(--themes-accent,#8ea1ff)}
+.ext-out-menu button.off{grid-column:1/-1}
 .chat-container .chatbox:hover .ext-chat-btn{opacity:1}
 .chat-container .ext-chat-btn:hover{color:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff);transform:scale(1.08)}
 .chat-container .ext-chat-btn:active{transform:scale(.94)}
@@ -161,6 +173,7 @@
   border:1px solid rgba(255,255,255,.14) !important;border-radius:9px !important;color:#fff !important;
   box-sizing:border-box;padding:4px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.chat-container #chatbox-input.ext-out-busy{opacity:.55}
 .chat-container #chatbox-input::placeholder{color:rgba(255,255,255,.45)}
 .chat-container #chatbox-input:focus{border-color:var(--themes-accent,#8ea1ff) !important;outline:none;
   box-shadow:0 0 0 2px rgba(255,255,255,.04),0 0 12px var(--themes-accent,#8ea1ff)}
@@ -413,6 +426,142 @@
     return sel;
   }
   const ICON_BROOM = '<svg viewBox="0 0 24 24"><g transform="rotate(38 12 12)">' + '<path d="M12 0.5V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>' + '<rect x="8.6" y="9.6" width="6.8" height="2.6" rx="0.9" fill="currentColor"/>' + '<path d="M8.9 12.9h6.2l4.1 8.2c.3.7-.2 1.4-.9 1.4H5.7c-.7 0-1.2-.7-.9-1.4z" fill="currentColor"/>' + '<path d="M10.6 14.6l-1.9 6.4M12 14.6v6.5M13.4 14.6l1.9 6.4" stroke="rgba(0,0,0,.55)" stroke-width="1" stroke-linecap="round" fill="none"/>' + '</g></svg>';
+  const OUT_KEY = 'extTrOut';
+  const ICON_OUT = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + '<path d="M3 5h9M7.5 3v2M5 5c.6 3 2.6 5.5 5.5 6.8M10 5c-.7 3.4-3 6.2-6 7.5"/>' + '<path d="M12.5 21l4-9 4 9M14 17.6h5"/></g></svg>';
+  let outMenu = null;
+  const outLang = () => lsGet(OUT_KEY, '');
+  function paintOut() {
+    const b = document.querySelector('.chat-container .ext-chat-out');
+    if (!b)
+      return;
+    const l = outLang();
+    b.classList.toggle('on', !!l);
+    let badge = b.querySelector('.lang');
+    if (l) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'lang';
+        b.appendChild(badge);
+      }
+      badge.textContent = (LANGS.find(x => x[0] === l) || [
+        l,
+        l
+      ])[1];
+      b.dataset.tip = 'My messages \u2192 ' + (NAMES[l] || l);
+    } else {
+      if (badge)
+        badge.remove();
+      b.dataset.tip = 'Translate my messages';
+    }
+  }
+  function closeOutMenu() {
+    if (outMenu)
+      outMenu.remove();
+    outMenu = null;
+  }
+  function openOutMenu(btn) {
+    if (outMenu)
+      return closeOutMenu();
+    outMenu = document.createElement('div');
+    outMenu.className = 'ext-out-menu';
+    const t = document.createElement('div');
+    t.className = 't';
+    t.textContent = 'Send my messages in:';
+    outMenu.appendChild(t);
+    const cur = outLang();
+    const add = (code, label, cls) => {
+      const o = document.createElement('button');
+      o.type = 'button';
+      o.textContent = label;
+      o.title = NAMES[code] || 'Send as typed';
+      o.className = (cls || '') + (code === cur ? ' sel' : '');
+      o.addEventListener('click', e => {
+        e.stopPropagation();
+        try {
+          code ? localStorage.setItem(OUT_KEY, code) : localStorage.removeItem(OUT_KEY);
+        } catch (_) {
+        }
+        paintOut();
+        closeOutMenu();
+      });
+      outMenu.appendChild(o);
+    };
+    add('', 'Off (send as typed)', 'off');
+    for (const [code, label] of LANGS)
+      add(code, label);
+    for (const ev of [
+        'mousedown',
+        'pointerdown',
+        'wheel',
+        'keydown'
+      ])
+      outMenu.addEventListener(ev, e => e.stopPropagation());
+    document.body.appendChild(outMenu);
+    const r = btn.getBoundingClientRect();
+    const w = outMenu.offsetWidth, h = outMenu.offsetHeight;
+    outMenu.style.left = Math.max(6, Math.min(r.right - w, innerWidth - w - 6)) + 'px';
+    outMenu.style.top = (r.top - h - 8 > 6 ? r.top - h - 8 : r.bottom + 8) + 'px';
+  }
+  document.addEventListener('mousedown', e => {
+    if (outMenu && !outMenu.contains(e.target) && !e.target.closest('.ext-chat-out'))
+      closeOutMenu();
+  }, true);
+  function mountOut() {
+    const box = document.querySelector('.chat-container .chatbox');
+    if (!box || box.querySelector('.ext-chat-out'))
+      return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ext-chat-btn ext-chat-out';
+    b.setAttribute('aria-label', 'Translate my messages');
+    b.innerHTML = ICON_OUT;
+    b.addEventListener('mousedown', e => e.stopPropagation());
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      openOutMenu(b);
+    });
+    box.appendChild(b);
+    paintOut();
+  }
+  let resending = false, outBusy = false;
+  document.addEventListener('keydown', async e => {
+    if (resending || e.key !== 'Enter')
+      return;
+    const input = e.target;
+    if (!input || input.id !== 'chatbox-input')
+      return;
+    const to = outLang();
+    const text = input.value.trim();
+    if (!to || !text || text.startsWith('/'))
+      return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (outBusy)
+      return;
+    outBusy = true;
+    input.classList.add('ext-out-busy');
+    const res = await translate(text, 'auto', to);
+    outBusy = false;
+    input.classList.remove('ext-out-busy');
+    if (!res.error && res.text) {
+      const max = input.maxLength > 0 ? input.maxLength : 100;
+      input.value = res.text.slice(0, max);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    resending = true;
+    try {
+      input.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true
+      }));
+    } finally {
+      resending = false;
+    }
+  }, true);
   function mountClear() {
     const box = document.querySelector('.chat-container .chatbox');
     if (!box || box.querySelector('.ext-chat-clear'))
@@ -950,6 +1099,7 @@
     mountLangs();
     mountClear();
     mountLog();
+    mountOut();
     if (observed !== c) {
       observed = c;
       observer.disconnect();
