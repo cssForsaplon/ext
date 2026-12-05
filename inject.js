@@ -140,33 +140,6 @@
     }
   }
   window.WebSocket = HookedWS;
-  const FPS_CAP = 144;
-  const GAP = 1000 / FPS_CAP - 0.05;
-  const nativeRaf = window.requestAnimationFrame.bind(window);
-  const nativeCaf = window.cancelAnimationFrame.bind(window);
-  const rafIds = new Map();
-  let rafSeq = 0, lastFrame = -1000000000;
-  window.requestAnimationFrame = function (cb) {
-    const id = ++rafSeq;
-    const step = t => {
-      if (t !== lastFrame && t - lastFrame < GAP) {
-        rafIds.set(id, nativeRaf(step));
-        return;
-      }
-      lastFrame = t;
-      rafIds.delete(id);
-      cb(t);
-    };
-    rafIds.set(id, nativeRaf(step));
-    return id;
-  };
-  window.cancelAnimationFrame = function (id) {
-    const r = rafIds.get(id);
-    if (r != null) {
-      nativeCaf(r);
-      rafIds.delete(id);
-    }
-  };
   function stateOf(group, pid, now) {
     let goneAt = 0, info = 0, play = 0, known = false;
     for (const s of group) {
