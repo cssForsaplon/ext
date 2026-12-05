@@ -45,7 +45,7 @@
 .chat-container .ext-tr-langs select:focus{color:var(--themes-accent,#8ea1ff)}
 .chat-container .ext-tr-langs option{background:#15171c;color:#fff;font-weight:600}
 .chat-container .ext-tr-langs .ext-tr-t{color:var(--themes-accent,#8ea1ff);font-weight:800;margin-right:2px}
-.chat-container .chatbox.ext-has-langs #chatbox-input{padding-right:var(--ext-pill-pad,128px) !important}
+.chat-container .chatbox.ext-has-langs #chatbox-input{padding-right:128px !important}
 .chat-container .ext-chat-btn{all:unset;position:absolute;top:6px;right:16px;z-index:3;width:28px;height:28px;display:flex;align-items:center;
   justify-content:center;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.85);opacity:.7;
   background:rgba(var(--ext-glass-rgb,0,17,33),.55);border:1px solid rgba(255,255,255,.12);
@@ -162,15 +162,6 @@
   box-sizing:border-box;padding:4px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .chat-container #chatbox-input::placeholder{color:rgba(255,255,255,.45)}
-.chat-container #chatbox-input.ext-hidden-input{position:absolute !important;left:0;bottom:0;width:1px !important;height:1px !important;
-  opacity:0 !important;pointer-events:none !important;padding:0 !important;border:0 !important}
-.chat-container .ext-chat-ta{display:block;width:100%;box-sizing:border-box;margin:0;resize:none;overflow:hidden;outline:none;
-  min-height:30px;padding:5px 9px;font:14px Nunito,sans-serif;line-height:1.38;color:#fff;white-space:pre-wrap;word-break:break-word;
-  background:rgba(var(--ext-glass-rgb,0,17,33),.35);border:1px solid rgba(255,255,255,.14);border-radius:9px;
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.chat-container .ext-chat-ta::placeholder{color:rgba(255,255,255,.45)}
-.chat-container .ext-chat-ta:focus{border-color:var(--themes-accent,#8ea1ff);box-shadow:0 0 0 2px rgba(255,255,255,.04),0 0 12px var(--themes-accent,#8ea1ff)}
-.chat-container .chatbox.ext-has-langs .ext-chat-ta{padding-right:var(--ext-pill-pad,128px)}
 .chat-container #chatbox-input:focus{border-color:var(--themes-accent,#8ea1ff) !important;outline:none;
   box-shadow:0 0 0 2px rgba(255,255,255,.04),0 0 12px var(--themes-accent,#8ea1ff)}
 .chat-container .toast-list .message-row{
@@ -874,83 +865,6 @@
     });
     box.appendChild(b);
   }
-  function mountInput() {
-    const input = document.getElementById('chatbox-input');
-    if (!input || input.dataset.extWrapped)
-      return;
-    input.dataset.extWrapped = '1';
-    input.classList.add('ext-hidden-input');
-    const ta = document.createElement('textarea');
-    ta.className = 'ext-chat-ta';
-    ta.rows = 1;
-    ta.maxLength = input.maxLength > 0 ? input.maxLength : 100;
-    ta.spellcheck = false;
-    ta.placeholder = input.placeholder || 'Type your message here';
-    ta.value = input.value;
-    const grow = () => {
-      ta.style.height = 'auto';
-      const h = Math.min(ta.scrollHeight, 110);
-      ta.style.height = h + 'px';
-      ta.style.overflowY = ta.scrollHeight > 110 ? 'auto' : 'hidden';
-    };
-    const push = () => {
-      input.value = ta.value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    ta.addEventListener('input', () => {
-      push();
-      fitPill();
-      grow();
-    });
-    ta.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        push();
-        input.dispatchEvent(new KeyboardEvent('keydown', {
-          key: 'Enter',
-          code: 'Enter',
-          bubbles: true,
-          cancelable: true
-        }));
-        setTimeout(() => {
-          ta.value = input.value;
-          grow();
-        }, 0);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        ta.blur();
-      }
-    });
-    input.addEventListener('focus', () => {
-      ta.focus();
-      const n = ta.value.length;
-      ta.setSelectionRange(n, n);
-    });
-    input.after(ta);
-    grow();
-    setInterval(() => {
-      if (!ta.isConnected)
-        return;
-      if (document.activeElement !== ta && ta.value !== input.value) {
-        ta.value = input.value;
-        grow();
-      }
-    }, 250);
-  }
-  function fitPill() {
-    const box = document.querySelector('.chat-container .chatbox.ext-has-langs');
-    const pill = box && box.querySelector('.ext-tr-langs');
-    const field = box && (box.querySelector('.ext-chat-ta') || box.querySelector('#chatbox-input'));
-    if (!pill || !field || !field.offsetWidth)
-      return;
-    const fr = field.getBoundingClientRect(), pr = pill.getBoundingClientRect();
-    if (!pr.width)
-      return;
-    const scale = fr.width / field.offsetWidth || 1;
-    const pad = Math.ceil((fr.right - pr.left) / scale + 8) + 'px';
-    if (box.style.getPropertyValue('--ext-pill-pad') !== pad)
-      box.style.setProperty('--ext-pill-pad', pad);
-  }
   function mountLangs() {
     const box = document.querySelector('.chat-container .chatbox');
     if (!box || box.querySelector('.ext-tr-langs'))
@@ -1036,8 +950,6 @@
     mountLangs();
     mountClear();
     mountLog();
-    mountInput();
-    fitPill();
     if (observed !== c) {
       observed = c;
       observer.disconnect();
