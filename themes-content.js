@@ -1317,56 +1317,6 @@ void main(){
       }
     };
   }
-  let clickCtx = null, lastClick = 0;
-  function playClick() {
-    const now = performance.now();
-    if (now - lastClick < 70)
-      return;
-    lastClick = now;
-    try {
-      clickCtx = clickCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (clickCtx.state === 'suspended')
-        clickCtx.resume();
-      const t = clickCtx.currentTime, vol = 0.5;
-      const out = clickCtx.createGain();
-      out.gain.value = vol;
-      out.connect(clickCtx.destination);
-      const len = Math.floor(clickCtx.sampleRate * 0.012);
-      const buf = clickCtx.createBuffer(1, len, clickCtx.sampleRate);
-      const ch = buf.getChannelData(0);
-      for (let i = 0; i < len; i++)
-        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-      const noise = clickCtx.createBufferSource();
-      noise.buffer = buf;
-      const bp = clickCtx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 3200;
-      bp.Q.value = 1.2;
-      const ng = clickCtx.createGain();
-      ng.gain.value = 0.55;
-      noise.connect(bp).connect(ng).connect(out);
-      const osc = clickCtx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1500, t);
-      osc.frequency.exponentialRampToValueAtTime(900, t + 0.03);
-      const og = clickCtx.createGain();
-      og.gain.setValueAtTime(0.0001, t);
-      og.gain.exponentialRampToValueAtTime(0.22, t + 0.002);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-      osc.connect(og).connect(out);
-      noise.start(t);
-      osc.start(t);
-      osc.stop(t + 0.05);
-    } catch (_) {
-    }
-  }
-  document.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !menuShown())
-      return;
-    const ov = overlay();
-    if (ov && ov.contains(e.target))
-      playClick();
-  }, true);
   function mountTag() {
     const box = document.querySelector('.social-container');
     if (!box || box.querySelector('.themes-tag'))
