@@ -15,7 +15,13 @@
     'extPanelCollapsed',
     'extDrawDelay',
     'extCameraMoveDelay',
-    'extCameraZoomDelay'
+    'extCameraZoomDelay',
+    'extHudTheme',
+    'extFont',
+    'extHudPos',
+    'extHudBind',
+    'extHideChatBind',
+    'extTrOut'
   ];
   const NAME_KEY = 'extConfigName';
   const CSS = `
@@ -77,6 +83,33 @@
 .ext-cfg-hint svg{width:14px;height:14px;color:var(--themes-accent,#8ea1ff);animation:ext-cfg-nudge 1.4s ease-in-out infinite}
 @keyframes ext-cfg-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 .ext-cfg-pane:has(.ext-ff[data-open]) .ext-cfg-hint{opacity:0;transform:translateY(-6px)}
+.ext-cfg-slots{align-self:stretch;margin-bottom:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-right:30px}
+.ext-slot{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px 7px;border-radius:12px;cursor:pointer;
+  background:rgba(var(--ext-glass-rgb,0,17,33),.4);border:1px solid rgba(255,255,255,.1);transition:border-color .15s,background .15s,transform .15s}
+.ext-slot:hover{border-color:var(--themes-accent,#8ea1ff);background:rgba(var(--ext-glass-rgb,0,17,33),.6);transform:translateY(-2px)}
+.ext-slot:active{transform:scale(.97)}
+.ext-slot.empty{border-style:dashed;opacity:.75}
+.ext-slot .fold{position:relative;width:34px;height:24px;margin-top:4px}
+.ext-slot .fold .b{position:absolute;inset:0;border-radius:5px;background:var(--ext-ff-back)}
+.ext-slot .fold .b::before{content:"";position:absolute;top:-4px;left:0;width:45%;height:8px;border-radius:4px 4px 0 0;background:inherit}
+.ext-slot .fold .p{position:absolute;left:12%;right:12%;top:8%;height:55%;border-radius:3px;background:#f5f5f5;opacity:0;transition:opacity .2s,transform .3s;transform:translateY(4px)}
+.ext-slot .fold .f{position:absolute;left:0;right:0;bottom:0;height:74%;border-radius:5px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ext-ff-front) 86%,#fff),var(--ext-ff-front) 60%);
+  transform:perspective(80px) rotateX(-14deg);transform-origin:50% 100%;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.ext-slot:not(.empty) .fold .p{opacity:1;transform:none}
+.ext-slot:hover .fold .f{transform:perspective(80px) rotateX(-34deg)}
+.ext-slot .nm{max-width:100%;padding:0 4px;box-sizing:border-box;font:700 11px Nunito,sans-serif;color:#fff;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ext-slot.empty .nm{color:rgba(255,255,255,.55);font-weight:600}
+.ext-slot .num{position:absolute;top:4px;left:7px;font:800 10px Nunito,sans-serif;color:var(--themes-accent,#8ea1ff);opacity:.8}
+.ext-slot .acts{position:absolute;top:3px;right:3px;display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.ext-slot:hover .acts{opacity:1}
+.ext-slot .acts button{all:unset;width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:5px;cursor:pointer;
+  color:rgba(255,255,255,.8);background:rgba(0,0,0,.35)}
+.ext-slot .acts button:hover{color:#fff;background:var(--themes-accent,#8ea1ff)}
+.ext-slot .acts svg{width:11px;height:11px}
+.ext-slot.flash{animation:ext-slot-flash .6s ease-out}
+@keyframes ext-slot-flash{0%{box-shadow:0 0 0 0 var(--themes-accent,#8ea1ff)}100%{box-shadow:0 0 0 10px transparent}}
 .ext-cfg-status{min-height:15px;font-size:12px;color:rgba(255,255,255,.6);text-align:center}
 .ext-cfg-status.ok{color:var(--themes-accent,#8ea1ff)}
 .ext-cfg-status.err{color:#ff8a80}
@@ -188,18 +221,7 @@
       inp.click();
     });
   }
-  async function loadConfig(nameInput) {
-    const file = await pickFile();
-    if (!file)
-      return;
-    let cfg;
-    try {
-      cfg = JSON.parse(await file.text());
-    } catch (_) {
-      return status('This file is not a config', 'err');
-    }
-    if (!cfg || cfg.format !== 'ext-config' || typeof cfg.game !== 'object')
-      return status('This file is not an ext config', 'err');
+  function applyConfig(cfg, nameInput) {
     for (const k of GAME_KEYS)
       if (typeof cfg.game[k] === 'string')
         lsSet(k, cfg.game[k]);
@@ -214,11 +236,124 @@
       } catch (_) {
       }
     }
-    const name = safeName(cfg.name) || safeName(file.name.replace(/\.json$/i, ''));
-    lsSet(NAME_KEY, name);
-    nameInput.value = name;
-    status('Loaded \u201C' + name + '\u201D, restarting\u2026', 'ok');
+    const name = safeName(cfg.name);
+    if (name) {
+      lsSet(NAME_KEY, name);
+      if (nameInput)
+        nameInput.value = name;
+    }
+    status('Loaded \u201C' + (name || 'config') + '\u201D, restarting\u2026', 'ok');
     setTimeout(() => location.reload(), 900);
+  }
+  const SLOTS_KEY = 'extCfgSlots';
+  const readSlots = () => {
+    try {
+      const a = JSON.parse(lsGet(SLOTS_KEY));
+      return Array.isArray(a) ? [
+        a[0] || null,
+        a[1] || null,
+        a[2] || null
+      ] : [
+        null,
+        null,
+        null
+      ];
+    } catch (_) {
+      return [
+        null,
+        null,
+        null
+      ];
+    }
+  };
+  const writeSlots = a => lsSet(SLOTS_KEY, JSON.stringify(a));
+  const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  function buildSlots(nameInput) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ext-cfg-slots';
+    const render = () => {
+      const slots = readSlots();
+      wrap.replaceChildren();
+      slots.forEach((cfg, i) => {
+        const el = document.createElement('div');
+        el.className = 'ext-slot' + (cfg ? '' : ' empty');
+        el.title = cfg ? 'Apply \u201C' + (cfg.name || 'Slot ' + (i + 1)) + '\u201D' : 'Save the current settings here';
+        const num = document.createElement('span');
+        num.className = 'num';
+        num.textContent = String(i + 1);
+        const fold = document.createElement('span');
+        fold.className = 'fold';
+        fold.innerHTML = '<span class="b"></span><span class="p"></span><span class="f"></span>';
+        const nm = document.createElement('span');
+        nm.className = 'nm';
+        nm.textContent = cfg ? cfg.name || 'Slot ' + (i + 1) : 'Empty';
+        el.append(num, fold, nm);
+        const save = () => {
+          const slotsNow = readSlots();
+          slotsNow[i] = collect(safeName(nameInput.value) || 'Slot ' + (i + 1));
+          writeSlots(slotsNow);
+          render();
+          const fresh = wrap.children[i];
+          if (fresh)
+            fresh.classList.add('flash');
+          status('Saved to slot ' + (i + 1), 'ok');
+        };
+        if (cfg) {
+          const acts = document.createElement('span');
+          acts.className = 'acts';
+          const over = document.createElement('button');
+          over.type = 'button';
+          over.title = 'Save the current settings over this slot';
+          over.innerHTML = ICON_SAVE;
+          over.addEventListener('click', e => {
+            e.stopPropagation();
+            save();
+          });
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.title = 'Clear this slot';
+          del.innerHTML = ICON_X;
+          del.addEventListener('click', e => {
+            e.stopPropagation();
+            const slotsNow = readSlots();
+            slotsNow[i] = null;
+            writeSlots(slotsNow);
+            render();
+            status('Slot ' + (i + 1) + ' cleared');
+          });
+          acts.append(over, del);
+          el.appendChild(acts);
+        }
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          if (!cfg)
+            return save();
+          if (typeof cfg.game !== 'object')
+            return status('This slot is damaged', 'err');
+          el.classList.add('flash');
+          applyConfig(cfg, nameInput);
+        });
+        wrap.appendChild(el);
+      });
+    };
+    render();
+    return wrap;
+  }
+  async function loadConfig(nameInput) {
+    const file = await pickFile();
+    if (!file)
+      return;
+    let cfg;
+    try {
+      cfg = JSON.parse(await file.text());
+    } catch (_) {
+      return status('This file is not a config', 'err');
+    }
+    if (!cfg || cfg.format !== 'ext-config' || typeof cfg.game !== 'object')
+      return status('This file is not an ext config', 'err');
+    if (!safeName(cfg.name))
+      cfg.name = safeName(file.name.replace(/\.json$/i, ''));
+    applyConfig(cfg, nameInput);
   }
   function buildPane(box) {
     const pane = document.createElement('div');
@@ -293,7 +428,7 @@
     const hint = document.createElement('div');
     hint.className = 'ext-cfg-hint';
     hint.innerHTML = '<span>Click the folder to open it</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13"/><path d="M6 12l6 6 6-6"/></svg>';
-    pane.append(hint, ff, nameInput, statusEl);
+    pane.append(buildSlots(nameInput), hint, ff, nameInput, statusEl);
     pane.addEventListener('mousedown', e => e.stopPropagation());
     box.appendChild(pane);
     return pane;
