@@ -105,41 +105,82 @@
       sock.stats = JSON.parse(readStr8(u, 1).str);
     }
   }
-  class HookedWS extends NativeWS {
-    constructor(...args) {
-      super(...args);
-      const sock = {
-        id: ++seq,
-        url: String(args[0] || ''),
-        players: new Map(),
-        lastInfo: new Map(),
-        lastPlay: new Map(),
-        gone: new Map(),
-        lb: [],
-        spectators: null,
-        stats: null,
-        active: false
-      };
-      sockets.add(sock);
-      this.addEventListener('message', e => {
-        const d = e.data;
-        if (!(d instanceof ArrayBuffer) || d.byteLength === 0)
-          return;
-        const u = new Uint8Array(d);
-        if (!WATCH[u[0]])
-          return;
-        try {
-          parse(sock, u[0], u);
-        } catch (err) {
+  const newSock = url => {
+    const sock = {
+      id: ++seq,
+      url: String(url || ''),
+      players: new Map(),
+      lastInfo: new Map(),
+      lastPlay: new Map(),
+      gone: new Map(),
+      lb: [],
+      spectators: null,
+      stats: null,
+      active: false
+    };
+    sockets.add(sock);
+    return sock;
+  };
+  const feed = (sock, d) => {
+    if (!(d instanceof ArrayBuffer) || d.byteLength === 0)
+      return;
+    const u = new Uint8Array(d);
+    if (!WATCH[u[0]])
+      return;
+    try {
+      parse(sock, u[0], u);
+    } catch (err) {
+    }
+  };
+  const known = new WeakMap();
+  if (typeof NativeWS === 'function') {
+    class HookedWS extends NativeWS {
+      constructor(...args) {
+        super(...args);
+        const sock = newSock(args[0]);
+        known.set(this, sock);
+        this.addEventListener('message', e => feed(sock, e.data));
+        this.addEventListener('close', () => {
+          sockets.delete(sock);
+          changed = true;
+        });
+      }
+    }
+    window.WebSocket = HookedWS;
+  }
+  try {
+    const desc = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data');
+    const getData = desc && desc.get;
+    const seen = new WeakSet();
+    const isSocket = t => !!t && typeof t.url === 'string' && 'binaryType' in t && 'bufferedAmount' in t;
+    if (getData) {
+      Object.defineProperty(MessageEvent.prototype, 'data', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get() {
+          const d = getData.call(this);
+          const t = this.target;
+          if (isSocket(t) && !seen.has(this)) {
+            seen.add(this);
+            let sock = known.get(t);
+            if (!sock) {
+              sock = newSock(t.url);
+              sock.viaEvent = true;
+              known.set(t, sock);
+              t.addEventListener('close', () => {
+                sockets.delete(sock);
+                changed = true;
+              });
+            }
+            if (sock.viaEvent)
+              feed(sock, d);
+          }
+          return d;
         }
       });
-      this.addEventListener('close', () => {
-        sockets.delete(sock);
-        changed = true;
-      });
     }
+  } catch (err) {
   }
-  window.WebSocket = HookedWS;
   function stateOf(group, pid, now) {
     let goneAt = 0, info = 0, play = 0, known = false;
     for (const s of group) {
