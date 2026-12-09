@@ -190,17 +190,18 @@
     st.textContent = CSS;
     document.head.appendChild(st);
   }
+  const isSystem = m => !m || !m.gi;
   function load() {
     try {
       const a = JSON.parse(localStorage.getItem(KEY));
-      return Array.isArray(a) ? a : [];
+      return Array.isArray(a) ? a.filter(m => !isSystem(m)) : [];
     } catch (_) {
       return [];
     }
   }
   function save(vm) {
     try {
-      const list = vm.Pk.slice(-MAX).map(m => {
+      const list = vm.Pk.filter(m => !isSystem(m)).slice(-MAX).map(m => {
         const o = {};
         for (const f of FIELDS)
           if (m[f] !== undefined && m[f] !== null)
@@ -1074,6 +1075,10 @@
         m.extT = Date.now();
     vm.dl = function () {
       this.Kk.splice(0, this.Kk.length);
+      for (let i = this.Pk.length - 1; i >= 0; i--)
+        if (isSystem(this.Pk[i]))
+          this.Pk.splice(i, 1);
+      saveSoon(this);
     };
     if (!vm.Pk.length) {
       const saved = load();
