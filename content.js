@@ -795,6 +795,72 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
     open = v;
     render();
   }
+  let sessToast = null;
+  let sessToastFor = '';
+  function hideSessionToast() {
+    if (sessToast) {
+      sessToast.remove();
+      sessToast = null;
+    }
+  }
+  function showSessionToast() {
+    const key = sessionMismatch + '|' + (sessErr ? 'blocked' : 'relogin');
+    let dismissed = '';
+    try {
+      dismissed = sessionStorage.getItem('extSessToastOff') || '';
+    } catch (_) {
+    }
+    if (dismissed === key)
+      return hideSessionToast();
+    if (sessToast && sessToastFor === key)
+      return;
+    hideSessionToast();
+    sessToastFor = key;
+    if (!document.getElementById('ext-sess-toast-css')) {
+      const st = document.createElement('style');
+      st.id = 'ext-sess-toast-css';
+      st.textContent = `
+.ext-sess-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483600;max-width:min(560px,92vw);
+  display:flex;align-items:flex-start;gap:10px;padding:12px 12px 12px 15px;border-radius:12px;font:600 13px/1.4 Nunito,sans-serif;color:#fff;
+  background:linear-gradient(135deg,rgba(60,30,20,.92),rgba(40,20,15,.92));border:1px solid rgba(253,216,53,.5);
+  box-shadow:0 14px 40px rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:ext-sess-in .25s ease-out}
+@keyframes ext-sess-in{from{opacity:0;transform:translate(-50%,-10px)}}
+.ext-sess-toast .ic{flex:none;color:#fdd835;font-size:17px;line-height:1.2}
+.ext-sess-toast .tx{flex:1;min-width:0}
+.ext-sess-toast .tx b{color:#fdd835}
+.ext-sess-toast .x{all:unset;flex:none;cursor:pointer;width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  border-radius:6px;color:rgba(255,255,255,.7);font-size:15px;line-height:1}
+.ext-sess-toast .x:hover{background:rgba(255,255,255,.14);color:#fff}`;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    sessToast = document.createElement('div');
+    sessToast.className = 'ext-sess-toast';
+    const ic = document.createElement('span');
+    ic.className = 'ic';
+    ic.textContent = '\u26A0';
+    const tx = document.createElement('div');
+    tx.className = 'tx';
+    if (sessErr) {
+      tx.innerHTML = 'The game server will log you in as <b></b>. To switch it too, let Tampermonkey access cookies: ' + 'Dashboard \u2192 Settings \u2192 Config mode <b>Advanced</b> \u2192 Security \u2192 <b>Allow scripts to access cookies: All</b>, then reload.';
+    } else {
+      tx.innerHTML = 'The game server will log you in as <b></b>. Log in with Discord once on this account to fix switching.';
+    }
+    tx.querySelector('b').textContent = sessionMismatch;
+    const x = document.createElement('button');
+    x.className = 'x';
+    x.title = 'Dismiss';
+    x.textContent = '\u2715';
+    x.addEventListener('click', e => {
+      e.stopPropagation();
+      try {
+        sessionStorage.setItem('extSessToastOff', key);
+      } catch (_) {
+      }
+      hideSessionToast();
+    });
+    sessToast.append(ic, tx, x);
+    (document.body || document.documentElement).appendChild(sessToast);
+  }
   async function fillList(box, loggedIn) {
     let list = await load();
     let changed = false;
@@ -945,20 +1011,10 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
       addArrows(row);
       wrap.querySelector('.ext-acc-login')?.remove();
     }
-    let warn = wrap.querySelector('.ext-acc-sess');
-    if (loggedIn && sessionMismatch && !open) {
-      if (!warn) {
-        warn = document.createElement('div');
-        warn.className = 'ext-acc-hint ext-acc-sess';
-        wrap.appendChild(warn);
-      }
-      const blocked = isLoader && sessErr;
-      const txt = blocked ? 'Game server sees you as ' + sessionMismatch + '. To switch it too, let Tampermonkey access cookies: Tampermonkey Dashboard \u2192 Settings \u2192 Config mode: Advanced \u2192 Security \u2192 "Allow scripts to access cookies": All, then reload.' : 'Game server sees you as ' + sessionMismatch + '. Log in with Discord once on this account to fix switching.';
-      if (warn.textContent !== txt)
-        warn.textContent = txt;
-    } else if (warn) {
-      warn.remove();
-    }
+    if (loggedIn && sessionMismatch)
+      showSessionToast();
+    else
+      hideSessionToast();
     const relogin = sessionStorage.getItem('extRelogin');
     if (!loggedIn && relogin && !wrap.querySelector('.ext-acc-hint')) {
       const h = document.createElement('div');
