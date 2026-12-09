@@ -615,6 +615,7 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
   }
   const isLoader = !!(chrome.runtime && chrome.runtime.id === 'ext-loader');
   let sessRid = 0;
+  let sessErr = '';
   const sessWait = new Map();
   if (isLoader) {
     window.addEventListener('message', e => {
@@ -624,6 +625,7 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
       const done = sessWait.get(d.rid);
       if (done) {
         sessWait.delete(d.rid);
+        sessErr = d.ok ? '' : String(d.err || '');
         done(!!d.ok);
       }
     });
@@ -701,6 +703,8 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
         }
       } else {
         sessionMismatch = sess ? sess.name : '';
+        if (sessionMismatch && isLoader)
+          await session('probe', id);
       }
       render();
     }
@@ -948,7 +952,8 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
         warn.className = 'ext-acc-hint ext-acc-sess';
         wrap.appendChild(warn);
       }
-      const txt = 'Game server sees you as ' + sessionMismatch + '. Log in with Discord once on this account to fix switching.';
+      const blocked = isLoader && sessErr;
+      const txt = blocked ? 'Game server sees you as ' + sessionMismatch + '. To switch it too, let Tampermonkey access cookies: Tampermonkey Dashboard \u2192 Settings \u2192 Config mode: Advanced \u2192 Security \u2192 "Allow scripts to access cookies": All, then reload.' : 'Game server sees you as ' + sessionMismatch + '. Log in with Discord once on this account to fix switching.';
       if (warn.textContent !== txt)
         warn.textContent = txt;
     } else if (warn) {
