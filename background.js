@@ -29,6 +29,62 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   })).catch(() => sendResponse({ error: 'net' }));
   return true;
 });
+const SESSION_URL = 'https://selfeedtest.duckdns.org/';
+const SESSIONS_KEY = 'extSessions';
+async function sessionOp(op, id) {
+  if (!id || !/^[0-9]{5,25}$/.test(String(id)))
+    return { ok: false };
+  const all = (await chrome.storage.local.get(SESSIONS_KEY))[SESSIONS_KEY] || {};
+  if (op === 'save') {
+    const cookies = await chrome.cookies.getAll({ url: SESSION_URL });
+    if (!cookies.length)
+      return { ok: false };
+    all[id] = cookies.map(c => ({
+      name: c.name,
+      value: c.value,
+      domain: c.hostOnly ? undefined : c.domain,
+      path: c.path,
+      secure: c.secure,
+      httpOnly: c.httpOnly,
+      sameSite: c.sameSite,
+      expirationDate: c.expirationDate
+    }));
+    await chrome.storage.local.set({ [SESSIONS_KEY]: all });
+    return { ok: true };
+  }
+  if (op === 'restore') {
+    const saved = all[id];
+    if (!saved || !saved.length)
+      return { ok: false };
+    const now = Date.now() / 1000;
+    for (const c of await chrome.cookies.getAll({ url: SESSION_URL })) {
+      await chrome.cookies.remove({
+        url: SESSION_URL,
+        name: c.name
+      }).catch(() => {
+      });
+    }
+    for (const c of saved) {
+      if (c.expirationDate && c.expirationDate < now)
+        continue;
+      await chrome.cookies.set(Object.assign({ url: SESSION_URL }, c)).catch(() => {
+      });
+    }
+    return { ok: true };
+  }
+  if (op === 'forget') {
+    delete all[id];
+    await chrome.storage.local.set({ [SESSIONS_KEY]: all });
+    return { ok: true };
+  }
+  return { ok: false };
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'ext-session' || !sender.tab)
+    return;
+  sessionOp(msg.op, msg.id).then(sendResponse, () => sendResponse({ ok: false }));
+  return true;
+});
 chrome.tabs.onRemoved.addListener(tabId => {
   if (tabId === gameTabId) {
     gameTabId = null;

@@ -613,6 +613,73 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
     });
     return res;
   }
+  const isLoader = !!(chrome.runtime && chrome.runtime.id === 'ext-loader');
+  let sessRid = 0;
+  const sessWait = new Map();
+  if (isLoader) {
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || d.__extSessRes !== true)
+        return;
+      const done = sessWait.get(d.rid);
+      if (done) {
+        sessWait.delete(d.rid);
+        done(!!d.ok);
+      }
+    });
+  }
+  function session(op, id) {
+    if (!id)
+      return Promise.resolve(false);
+    if (!isLoader) {
+      try {
+        return chrome.runtime.sendMessage({
+          type: 'ext-session',
+          op,
+          id: String(id)
+        }).then(r => !!(r && r.ok), () => false);
+      } catch (_) {
+        return Promise.resolve(false);
+      }
+    }
+    return new Promise(resolve => {
+      const rid = ++sessRid;
+      sessWait.set(rid, resolve);
+      window.postMessage({
+        __extSessReq: true,
+        rid,
+        op,
+        id: String(id)
+      }, '*');
+      setTimeout(() => {
+        if (!sessWait.has(rid))
+          return;
+        sessWait.delete(rid);
+        resolve(false);
+      }, 6000);
+    });
+  }
+  async function sessionAccount() {
+    try {
+      const r = await fetch('/api/me', {
+        headers: { Accept: 'application/json' },
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (!r.ok)
+        return null;
+      const me = await r.json().catch(() => ({}));
+      const id = String(me.discordId || me.discord_id || me.id || '');
+      return id ? {
+        id,
+        name: me.discord_name || me.perk_name_picked || 'another account'
+      } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  let sessionMismatch = '';
+  let sessionSavedFor = '';
   async function rememberCurrent() {
     const token = currentToken();
     const nameEl = document.querySelector('.account-wrapper .account-name');
@@ -624,6 +691,19 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
       return;
     const me = await checkToken(token);
     const id = me.ok ? me.id : '';
+    if (id) {
+      const sess = await sessionAccount();
+      if (sess && sess.id === id) {
+        sessionMismatch = '';
+        if (sessionSavedFor !== id) {
+          sessionSavedFor = id;
+          session('save', id);
+        }
+      } else {
+        sessionMismatch = sess ? sess.name : '';
+      }
+      render();
+    }
     const list = await load();
     let i = list.findIndex(a => a.token === token);
     if (i < 0 && id)
@@ -689,13 +769,16 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
   }
   async function switchTo(token) {
     const res = await checkToken(token, true);
+    const list = await load();
+    const acc = list.find(a => a.token === token);
     if (res.ok || !res.expired) {
+      const id = res.ok && res.id || acc && acc.id || '';
+      if (id)
+        await session('restore', id);
       localStorage.setItem('vanisToken', token);
       location.reload();
       return;
     }
-    const list = await load();
-    const acc = list.find(a => a.token === token);
     if (acc) {
       acc.expired = true;
       await save(list);
@@ -767,6 +850,8 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
       x.addEventListener('click', async e => {
         e.stopPropagation();
         await save((await load()).filter(a => a.token !== acc.token));
+        if (acc.id)
+          session('forget', acc.id);
         fillList(box, loggedIn);
       });
       row.append(av, nm, x);
@@ -855,6 +940,19 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
       }
       addArrows(row);
       wrap.querySelector('.ext-acc-login')?.remove();
+    }
+    let warn = wrap.querySelector('.ext-acc-sess');
+    if (loggedIn && sessionMismatch && !open) {
+      if (!warn) {
+        warn = document.createElement('div');
+        warn.className = 'ext-acc-hint ext-acc-sess';
+        wrap.appendChild(warn);
+      }
+      const txt = 'Game server sees you as ' + sessionMismatch + '. Log in with Discord once on this account to fix switching.';
+      if (warn.textContent !== txt)
+        warn.textContent = txt;
+    } else if (warn) {
+      warn.remove();
     }
     const relogin = sessionStorage.getItem('extRelogin');
     if (!loggedIn && relogin && !wrap.querySelector('.ext-acc-hint')) {
