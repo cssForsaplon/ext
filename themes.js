@@ -227,6 +227,23 @@ function glassCss(t) {
 .pretty.p-switch.p-slim input:checked~.state.p-primary:before{background-color:${ a } !important;border-color:${ a } !important}
 .selected{box-shadow:0 0 4px 1px ${ a } !important}
 .warning{color:${ a } !important}
+${ listCss(a, 'rgba(255,255,255,.07)', 'rgba(0,0,0,.35)') }`;
+}
+function listCss(a, hover, active) {
+  return `
+#main-container > .fade-box,.fade-box{outline:none !important}
+#main-container .server-list-item{background:transparent !important;border-color:rgba(255,255,255,.06) !important}
+#main-container .server-list-item:hover{background:${ hover } !important}
+#main-container .server-list-item.active,#main-container .server-list-item.active:hover{background:${ active } !important;box-shadow:inset 3px 0 0 ${ a } !important}
+#main-container .open-lobbies{background:rgba(255,255,255,.05) !important}
+#main-container .open-lobbies:hover{background:${ hover } !important}
+#main-container .tabs{background:rgba(0,0,0,.22) !important;border-color:rgba(255,255,255,.06) !important}
+#main-container .tab{border-color:rgba(255,255,255,.06) !important}
+#main-container .tab.active{background:${ active } !important;box-shadow:inset 0 -2px 0 ${ a } !important}
+#main-container .section{border-color:rgba(255,255,255,.08) !important}
+#main-container .section > .header{background:rgba(0,0,0,.3) !important;border-color:rgba(255,255,255,.08) !important}
+#main-container .button{background-color:rgba(0,0,0,.3) !important;border-color:rgba(255,255,255,.14) !important}
+#main-container .button:not(:disabled):hover{background-color:${ a }33 !important}
 `;
 }
 function themeCss(t) {
@@ -250,5 +267,5 @@ body{color:${ t.text } !important}
 .pretty.p-switch input:checked~.state label:after{background-color:${ t.accent } !important}
 .pretty.p-switch.p-slim input:checked~.state.p-primary:before{background-color:${ t.accent } !important;border-color:${ t.accent } !important}
 .warning{color:${ t.accent } !important}
-`;
+${ listCss(t.accent, 'rgba(255,255,255,.06)', 'rgba(0,0,0,.4)') }`;
 }

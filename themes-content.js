@@ -87,6 +87,11 @@ html.ext-hud-edit .ext-hud-settle{transition:translate .45s cubic-bezier(.3,1.35
 .themes-pane .ext-hudt-row button:hover{border-color:var(--themes-accent,#8ea1ff)}
 .themes-pane .ext-hudt-row button.sel{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 35%,transparent);border-color:var(--themes-accent,#8ea1ff)}
 .themes-pane .ext-hudt-row i{width:12px;height:12px;border-radius:3px;display:block}
+.themes-pane .ext-site-design{all:unset;cursor:pointer;margin-bottom:6px;padding:5px 12px;border-radius:9px;font:700 11px Nunito,sans-serif;
+  color:#fff;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18);transition:border-color .15s,background .15s}
+.themes-pane .ext-site-design:hover:not(:disabled){border-color:var(--themes-accent,#8ea1ff);background:rgba(255,255,255,.08)}
+.themes-pane .ext-site-design.on{background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 30%,transparent);border-color:var(--themes-accent,#8ea1ff)}
+.themes-pane .ext-site-design:disabled{cursor:default;opacity:.7}
 /* HUD themes: leaderboard, stats, minimap */
 html[class*="ext-hudt-"] #leaderboard,html[class*="ext-hudt-"] #hud .stats{box-sizing:border-box;
   transition:background .25s,border-color .25s,box-shadow .25s}
@@ -587,7 +592,8 @@ html.ext-font-dancing body{letter-spacing:.01em}
   background-size:28px 28px !important;box-shadow:0 0 12px ${ a }88,inset 0 1px 0 rgba(255,255,255,.3);
   animation:ext-xp-stripes 1.6s linear infinite}
 @keyframes ext-xp-stripes{to{background-position:28px 0}}` : '';
-    st.textContent = `:root{--themes-accent:${ current.accent || '#8ea1ff' };--ext-glass-rgb:${ glassRgb }}` + ui + glassLinks + themeCss(current) + xpCss;
+    const css = `:root{--themes-accent:${ current.accent || '#8ea1ff' };--ext-glass-rgb:${ glassRgb }}` + ui + glassLinks + themeCss(current) + xpCss;
+    st.textContent = css + '\n@layer ext-theme{\n' + css + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
   const overlay = () => document.getElementById('overlay');
@@ -749,8 +755,53 @@ html.ext-font-dancing body{letter-spacing:.01em}
     }
     for (const x of row.children)
       x.classList.toggle('sel', x.dataset.id === cur());
-    box.append(t, row);
+    siteBtn = document.createElement('button');
+    siteBtn.type = 'button';
+    siteBtn.className = 'ext-site-design';
+    siteBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (current.id !== 'default') {
+        try {
+          localStorage.setItem(LAST_THEME_KEY, current.id);
+        } catch (_) {
+        }
+        pick('default');
+      } else {
+        let back = null;
+        try {
+          back = localStorage.getItem(LAST_THEME_KEY);
+        } catch (_) {
+        }
+        if (back && THEMES.some(x => x.id === back && x.id !== 'default'))
+          pick(back);
+      }
+    });
+    paintSiteBtn();
+    box.append(siteBtn, t, row);
     return box;
+  }
+  const LAST_THEME_KEY = 'extLastTheme';
+  let siteBtn = null;
+  function paintSiteBtn() {
+    if (!siteBtn)
+      return;
+    if (current.id !== 'default') {
+      siteBtn.textContent = '\u21BA Use the site\'s own design';
+      siteBtn.title = 'Turns off your theme and shows the site\'s default menu';
+      siteBtn.classList.remove('on');
+      siteBtn.disabled = false;
+      return;
+    }
+    let back = null;
+    try {
+      back = localStorage.getItem(LAST_THEME_KEY);
+    } catch (_) {
+    }
+    const t = back && THEMES.find(x => x.id === back && x.id !== 'default');
+    siteBtn.classList.add('on');
+    siteBtn.textContent = t ? '\u21BA Back to ' + t.name : 'Site\'s own design is on';
+    siteBtn.title = t ? 'Turn your theme back on' : 'Pick a theme card above to use a theme';
+    siteBtn.disabled = !t;
   }
   const TOUR_KEY = 'extTourDone';
   const ls2 = k => {
@@ -1098,7 +1149,7 @@ void main(){
   let spec = null;
   function mountSpecular() {
     const btn = document.getElementById('play-button');
-    if (!btn)
+    if (!btn || current.id === 'default')
       return;
     if (spec && spec.btn === btn && spec.canvas.isConnected)
       return;
@@ -1356,8 +1407,14 @@ void main(){
     sync();
     if (swap)
       swap.setActive(current.id);
-    if (spec)
+    if (current.id === 'default') {
+      if (spec)
+        spec.dispose();
+    } else if (spec)
       spec.wake();
+    else
+      mountSpecular();
+    paintSiteBtn();
   }
   applyCss();
   const stored = ((() => {
