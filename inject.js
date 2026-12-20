@@ -640,7 +640,7 @@
   window.__extIceHooked = true;
   const KEY = 'extAutoIce';
   const NEEDED = 8;
-  const RETRY_MS = 200;
+  const RETRY_MS = 100;
   let sock = null, progress = -1, burst = false, timer = 0;
   const on = () => {
     try {
