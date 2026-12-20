@@ -49,7 +49,11 @@
 .themes-tag.copied span{animation:none;background:none;color:#7ee2a8}
 @keyframes themes-shine{to{background-position:200% center}}
 .themes-hint{font-size:11px;color:rgba(255,255,255,.45);padding:0 8px 6px;text-align:center;flex:none}
-#overlay{background-image:radial-gradient(rgba(0,17,33,calc(.75*var(--ext-bg-op,1))) 300px,rgba(0,0,0,calc(.75*var(--ext-bg-op,1)))) !important}
+/* the site's own menu skin puts an opaque colour and picture under the menu, so the whole background is
+   replaced here, not only the picture: at 0% the running game and the chat are fully visible */
+#overlay{background:radial-gradient(rgba(2,17,31,var(--ext-bg-op,1)) 300px,rgba(2,4,6,var(--ext-bg-op,1))) !important}
+/* an animated theme draws the background itself: nothing else may darken the game behind it */
+#overlay:has(> canvas.themes-bg){background:transparent !important}
 #overlay > canvas{opacity:var(--ext-bg-op,1) !important}
 html.ext-chat-hidden .chat-container{display:none !important}
 .ext-section .ext-bind-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -830,7 +834,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     {
       sel: '.ext-section',
       t: 'Ext settings',
-      p: 'In Settings: background opacity, a key to hide the chat, and Move HUD, a key that lets you drag the HUD anywhere in game.'
+      p: 'In Settings: background opacity (lower it to see the game behind the menu), a key to hide the chat, and Move HUD, a key that lets you drag the HUD anywhere in game.'
     },
     {
       sel: '.ext-cfg-tab',
