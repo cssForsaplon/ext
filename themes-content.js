@@ -23,11 +23,16 @@
   let swap = null;
   const ui = `
 .themes-tabmenu .tabs .themes-tab{display:flex;align-items:center;justify-content:center}
-.themes-tabmenu.themes-on .tabs .tab.active:not(.themes-tab){background:transparent !important}
-.themes-tabmenu.themes-on .tabs .themes-tab{background:rgba(0,0,0,.5)}
+.themes-tabmenu.themes-on .tabs .tab.active:not(.themes-tab){background:transparent !important;box-shadow:none !important}
+.themes-tabmenu.themes-on .tabs .themes-tab{background:rgba(0,0,0,.5);box-shadow:inset 0 -2px 0 var(--themes-accent,#8ea1ff)}
 .themes-tabmenu.themes-on #customization{display:none !important}
 .themes-tabmenu .themes-pane{display:none}
-.themes-tabmenu.themes-on .themes-pane{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.themes-tabmenu.themes-on .themes-pane{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;overflow:hidden auto;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+/* centred while everything fits, scrolls from the top when it does not */
+.themes-pane > *{flex:none}
+.themes-pane > :first-child{margin-top:auto}
+.themes-pane > :last-child{margin-bottom:auto}
 /* a game window opened over the menu (Replays): hide the rest of the menu, keep the theme background */
 #main-container:has(.modal) > :not(:has(.modal)),
 #player-container:has(> .modal) > :not(.modal),
