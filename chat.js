@@ -608,15 +608,42 @@
     }
   })());
   let histTimer = 0;
-  const saveHist = () => {
+  let histDirty = false, histAt = 0;
+  const playing = () => document.documentElement.classList.contains('ext-playing');
+  const writeHist = () => {
     clearTimeout(histTimer);
-    histTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(HIST_KEY, JSON.stringify(history));
-      } catch (_) {
-      }
-    }, 400);
+    histTimer = 0;
+    if (!histDirty)
+      return;
+    histDirty = false;
+    histAt = Date.now();
+    try {
+      localStorage.setItem(HIST_KEY, JSON.stringify(history));
+    } catch (_) {
+    }
   };
+  const saveHist = () => {
+    histDirty = true;
+    if (playing()) {
+      if (!histTimer)
+        histTimer = setTimeout(writeHist, Math.max(400, 20000 - (Date.now() - histAt)));
+      return;
+    }
+    clearTimeout(histTimer);
+    histTimer = setTimeout(writeHist, 400);
+  };
+  addEventListener('pagehide', writeHist);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden)
+      writeHist();
+  });
+  new MutationObserver(() => {
+    if (histDirty && !playing())
+      writeHist();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
   let srvVm = null;
   function serverName() {
     try {
@@ -871,6 +898,8 @@
       clear.textContent = 'Clear';
       history = history.filter(e => e.p);
       clearTimeout(histTimer);
+      histTimer = 0;
+      histDirty = false;
       try {
         if (history.length)
           localStorage.setItem(HIST_KEY, JSON.stringify(history));

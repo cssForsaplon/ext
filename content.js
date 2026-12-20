@@ -198,8 +198,7 @@
     const st = document.createElement('style');
     st.id = 'ext-style';
     st.textContent = `
-body:not(:has(#overlay[style*="display: none"])) #ext-panel,
-body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !important}
+html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none !important}
 #ext-panel{position:fixed;right:8px;top:340px;z-index:2147483000;width:190px;box-sizing:border-box;
   padding:8px 6px 8px 12px;background:rgba(17,17,17,.88);border-radius:4px;color:#fff;font-family:inherit;
   font-size:14px;line-height:1.3;user-select:none;contain:content}
@@ -383,6 +382,7 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
     if (e.key === 'Escape')
       closeMenu();
   }, true);
+  let drawn = new Map();
   function renderPanel(rows) {
     if (!document.body)
       return;
@@ -390,9 +390,28 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
       createPanel();
     titleText.textContent = '';
     const scroll = listEl.scrollTop;
-    const frag = document.createDocumentFragment();
+    const next = [], now = new Map();
     for (const r of rows) {
-      const row = document.createElement('div');
+      const sig = JSON.stringify([
+        r.name,
+        r.skin,
+        r.color,
+        r.online,
+        r.count,
+        !!r.watching
+      ]);
+      const old = drawn.get(r.key);
+      if (old && old.sig === sig && !(old.failedAt && Date.now() - old.failedAt > 30000)) {
+        now.set(r.key, old);
+        next.push(old.row);
+        continue;
+      }
+      const item = {
+        sig,
+        row: null,
+        failedAt: 0
+      };
+      const row = item.row = document.createElement('div');
       row.className = 'sp-row' + (r.online ? '' : ' left');
       row.dataset.key = r.key;
       const av = document.createElement('div');
@@ -405,7 +424,10 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
         const img = document.createElement('img');
         img.src = url;
         img.alt = '';
-        img.onerror = () => img.remove();
+        img.onerror = () => {
+          img.remove();
+          item.failedAt = Date.now();
+        };
         av.appendChild(img);
       }
       const nm = document.createElement('div');
@@ -425,9 +447,16 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
         x.textContent = 'x' + r.count;
         row.appendChild(x);
       }
-      frag.appendChild(row);
+      now.set(r.key, item);
+      next.push(row);
     }
+    drawn = now;
+    const blanks = [...listEl.querySelectorAll('.sp-menu')];
     for (let i = 0; i < Math.min(inMenu, 25); i++) {
+      if (blanks[i]) {
+        next.push(blanks[i]);
+        continue;
+      }
       const m = document.createElement('div');
       m.className = 'sp-row sp-menu';
       m.title = 'Connected to this server but sitting in the menu: the server does not tell their names';
@@ -437,10 +466,18 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
       nm.className = 'sp-name';
       nm.textContent = '...';
       m.append(av, nm);
-      frag.appendChild(m);
+      next.push(m);
     }
-    listEl.replaceChildren(frag);
-    listEl.scrollTop = scroll;
+    const keep = new Set(next);
+    for (const el of [...listEl.children])
+      if (!keep.has(el))
+        el.remove();
+    next.forEach((el, i) => {
+      if (listEl.children[i] !== el)
+        listEl.insertBefore(el, listEl.children[i] || null);
+    });
+    if (listEl.scrollTop !== scroll)
+      listEl.scrollTop = scroll;
     placePanel();
   }
   function findLeaderboard() {
@@ -555,10 +592,15 @@ body:not(:has(#overlay[style*="display: none"])) #ext-menu{display:none !importa
     if (queued)
       return;
     queued = true;
-    requestAnimationFrame(() => {
+    const work = () => {
       queued = false;
       patchSliders();
-    });
+    };
+    const ov = document.getElementById('overlay');
+    if (ov && ov.style.display === 'none')
+      setTimeout(work, 1000);
+    else
+      requestAnimationFrame(work);
   }).observe(document.documentElement, {
     childList: true,
     subtree: true
@@ -1053,10 +1095,15 @@ div:has(> .account-wrapper){grid-template-rows:110px 176px 360px !important}
     if (queued)
       return;
     queued = true;
-    requestAnimationFrame(() => {
+    const work = () => {
       queued = false;
       render();
-    });
+    };
+    const ov = document.getElementById('overlay');
+    if (ov && ov.style.display === 'none')
+      setTimeout(work, 1000);
+    else
+      requestAnimationFrame(work);
   }).observe(document.documentElement, {
     childList: true,
     subtree: true

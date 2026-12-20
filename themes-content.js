@@ -131,6 +131,13 @@ html.ext-hudt-card .leaderboard-title{color:var(--themes-accent,#8ea1ff) !import
 html.ext-hudt-outline #leaderboard,html.ext-hudt-outline #hud .stats{
   background:rgba(0,0,0,.12) !important;border:2px solid rgba(255,255,255,.55);border-radius:10px;box-shadow:none}
 html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
+/* During the game nothing is blurred: the browser would have to blur the live game picture again on
+   every frame. The glass blocks get a denser background instead; with the menu open they are as before. */
+html.ext-playing *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html.ext-playing .chat-container .chatbox,html.ext-playing .chat-container .toast-list .message-row,
+html.ext-playing.ext-hudt-glass #leaderboard,html.ext-playing.ext-hudt-glass #hud .stats{
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,0) 45%),rgba(var(--ext-glass-rgb,0,17,33),.6) !important}
+html.ext-playing #ext-chatlog .lg-paper{background:rgba(var(--ext-glass-rgb,0,17,33),.85) !important}
 /* first-run tour */
 #ext-tour{position:fixed;inset:0;z-index:2147483550;pointer-events:auto}
 #ext-tour .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.62);outline:2px solid var(--themes-accent,#8ea1ff);
@@ -644,6 +651,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     if (!watched || !watched.isConnected)
       return;
     const shown = menuShown();
+    root.classList.toggle('ext-playing', !shown);
     if (!current.bg)
       BG.remove();
     else if (shown)
@@ -1325,6 +1333,10 @@ void main(){
     };
     const frame = now => {
       raf = 0;
+      if (hidden()) {
+        last = 0;
+        return;
+      }
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       const target = aim();
@@ -1346,8 +1358,12 @@ void main(){
       else
         last = 0;
     };
+    const hidden = () => {
+      const ov = overlay();
+      return !ov || ov.style.display === 'none';
+    };
     const wake = () => {
-      if (!raf)
+      if (!raf && !hidden())
         raf = requestAnimationFrame(frame);
     };
     const measure = () => {
