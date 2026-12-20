@@ -444,8 +444,13 @@
   function skinCopyLink(skin) {
     if (!skin)
       return '';
+    const SITE = 'https://skins-selfeed.duckdns.org/s/';
+    if (skin === SITE)
+      return SITE + '4908c425741a031914050d31';
     const m = /^(?:https?:\/\/skins\.(?:mavor|vanis)\.io\/s\/|https?:\/\/[^/]+\/skins\/|\/skins\/)?([A-Za-z0-9_-]{1,64})$/.exec(String(skin));
-    return m ? 'https://skins.mavor.io/s/' + m[1] : String(skin);
+    if (!m)
+      return String(skin);
+    return (/^[a-f0-9]{24}$/i.test(m[1]) ? SITE : 'https://skins.mavor.io/s/') + m[1];
   }
   let card = null;
   function closeCard() {
