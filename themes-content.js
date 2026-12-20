@@ -131,13 +131,17 @@ html.ext-hudt-card .leaderboard-title{color:var(--themes-accent,#8ea1ff) !import
 html.ext-hudt-outline #leaderboard,html.ext-hudt-outline #hud .stats{
   background:rgba(0,0,0,.12) !important;border:2px solid rgba(255,255,255,.55);border-radius:10px;box-shadow:none}
 html.ext-hudt-outline .leaderboard-title{letter-spacing:.06em}
-/* During the game nothing is blurred: the browser would have to blur the live game picture again on
-   every frame. The glass blocks get a denser background instead; with the menu open they are as before. */
+/* The browser blurs the live game picture again on every frame, so during the game the blur is small
+   and only on the blocks themselves, not on the buttons and fields inside them. Full glass with the menu open. */
 html.ext-playing *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 html.ext-playing .chat-container .chatbox,html.ext-playing .chat-container .toast-list .message-row,
+html.ext-playing.ext-hudt-glass #leaderboard,html.ext-playing.ext-hudt-glass #hud .stats,
+html.ext-playing #ext-chatlog .lg-paper,html.ext-playing #ext-card{
+  backdrop-filter:blur(4px) !important;-webkit-backdrop-filter:blur(4px) !important}
+html.ext-playing .chat-container .chatbox,html.ext-playing .chat-container .toast-list .message-row,
 html.ext-playing.ext-hudt-glass #leaderboard,html.ext-playing.ext-hudt-glass #hud .stats{
-  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,0) 45%),rgba(var(--ext-glass-rgb,0,17,33),.6) !important}
-html.ext-playing #ext-chatlog .lg-paper{background:rgba(var(--ext-glass-rgb,0,17,33),.85) !important}
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 45%),rgba(var(--ext-glass-rgb,0,17,33),.48) !important}
+html.ext-playing #ext-chatlog .lg-paper{background:rgba(var(--ext-glass-rgb,0,17,33),.6) !important}
 /* first-run tour */
 #ext-tour{position:fixed;inset:0;z-index:2147483550;pointer-events:auto}
 #ext-tour .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.62);outline:2px solid var(--themes-accent,#8ea1ff);
