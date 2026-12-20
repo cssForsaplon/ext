@@ -634,3 +634,84 @@
       closeCard();
   }, true);
 })());
+((() => {
+  if (window.__extIceHooked)
+    return;
+  window.__extIceHooked = true;
+  const KEY = 'extAutoIce';
+  const NEEDED = 8;
+  const RETRY_MS = 200;
+  let sock = null, progress = -1, burst = false, timer = 0;
+  const on = () => {
+    try {
+      return localStorage.getItem(KEY) === '1';
+    } catch (err) {
+      return false;
+    }
+  };
+  const press = () => {
+    try {
+      sock.iceEscape();
+    } catch (err) {
+    }
+  };
+  function stop() {
+    clearInterval(timer);
+    timer = 0;
+    progress = -1;
+    burst = false;
+    sock = null;
+  }
+  function work() {
+    if (!sock || sock.readyState !== 1)
+      return stop();
+    if (!on())
+      return;
+    if (!burst) {
+      burst = true;
+      for (let i = progress; i < NEEDED; i++)
+        press();
+    } else
+      press();
+  }
+  function receive(s, state) {
+    const p = state && state.progress;
+    if (!Number.isInteger(p) || !s || typeof s.iceEscape !== 'function')
+      return;
+    if (p < 0 || p >= NEEDED)
+      return stop();
+    if (sock !== s)
+      stop();
+    sock = s;
+    progress = p;
+    if (timer)
+      return;
+    timer = setInterval(work, RETRY_MS);
+    work();
+  }
+  function hook() {
+    const C = window.VanisIceCamp;
+    if (!C || typeof C.receive !== 'function')
+      return false;
+    if (C.__extWrapped)
+      return true;
+    window.VanisIceCamp = {
+      ...C,
+      __extWrapped: true,
+      receive(s, state) {
+        C.receive(s, state);
+        receive(s, state);
+      },
+      clear(s) {
+        C.clear(s);
+        if (s === sock)
+          stop();
+      }
+    };
+    return true;
+  }
+  const t = setInterval(() => {
+    if (hook())
+      clearInterval(t);
+  }, 200);
+})());

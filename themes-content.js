@@ -62,6 +62,12 @@ html.ext-chat-hidden .chat-container{display:none !important}
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);transition:border-color .15s,background .15s}
 .ext-section .ext-bind:hover{border-color:var(--themes-accent,#8ea1ff)}
 .ext-section .ext-hud-reset{margin-left:6px}
+.ext-section .ext-switch{all:unset;position:relative;flex:none;width:36px;height:20px;box-sizing:border-box;border-radius:10px;cursor:pointer;
+  background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);transition:background .15s,border-color .15s}
+.ext-section .ext-switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.ext-section .ext-switch[aria-checked="true"]{background:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff)}
+.ext-section .ext-switch[aria-checked="true"]::after{transform:translateX(16px);background:#10141f}
+.ext-section .ext-switch:hover,.ext-section .ext-switch:focus-visible{border-color:#fff}
 html.ext-hud-edit .stats,html.ext-hud-edit .chat-container,html.ext-hud-edit #leaderboard,html.ext-hud-edit .minimap-wrapper{
   pointer-events:auto !important;cursor:move !important;outline:2px dashed var(--themes-accent,#8ea1ff);outline-offset:3px;
   border-radius:8px;background-color:color-mix(in srgb,var(--themes-accent,#8ea1ff) 10%,transparent);z-index:2147483000}
@@ -213,6 +219,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     opts.appendChild(row);
     opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
     opts.appendChild(hudRow(refRow));
+    opts.appendChild(switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'));
     opts.appendChild(fontRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
@@ -296,6 +303,29 @@ html.ext-font-dancing body{letter-spacing:.01em}
       btn.textContent = 'Press keys\u2026';
     });
     r.appendChild(btn);
+    return r;
+  }
+  function switchRow(refRow, label, key, tip) {
+    const r = refRow.cloneNode(false);
+    r.removeAttribute('tip');
+    r.classList.add('ext-bind-row');
+    r.title = tip;
+    r.append(document.createTextNode(label));
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'ext-switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-label', label.trim());
+    const paint = () => sw.setAttribute('aria-checked', String(ls.get(key) === '1'));
+    paint();
+    sw.addEventListener('mousedown', e => e.stopPropagation());
+    sw.addEventListener('click', e => {
+      e.stopPropagation();
+      ls.set(key, ls.get(key) === '1' ? null : '1');
+      paint();
+      sw.blur();
+    });
+    r.appendChild(sw);
     return r;
   }
   document.addEventListener('keydown', e => {
