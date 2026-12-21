@@ -67,6 +67,15 @@ html.ext-chat-hidden .chat-container{display:none !important}
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);transition:border-color .15s,background .15s}
 .ext-section .ext-bind:hover{border-color:var(--themes-accent,#8ea1ff)}
 .ext-section .ext-hud-reset{margin-left:6px}
+.ext-section .ext-ej-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 8px;padding:6px;border-radius:9px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}
+.ext-section .ext-ej-grid[hidden]{display:none}
+.ext-section .ext-ej-grid button{all:unset;box-sizing:border-box;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);transition:border-color .12s,transform .12s}
+.ext-section .ext-ej-grid button:hover{border-color:var(--themes-accent,#8ea1ff);transform:scale(1.08)}
+.ext-section .ext-ej-grid button.on{border:2px solid var(--themes-accent,#8ea1ff);background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 18%,transparent)}
+.ext-section .ext-ej-grid img{width:78%;height:78%;pointer-events:none}
+.ext-section .ext-ej-grid button.def::after{content:"";width:62%;height:62%;border-radius:50%;background:#7a7a86}
 .ext-section .ext-switch{all:unset;position:relative;flex:none;width:36px;height:20px;box-sizing:border-box;border-radius:10px;cursor:pointer;
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);transition:background .15s,border-color .15s}
 .ext-section .ext-switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -236,6 +245,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
     opts.appendChild(hudRow(refRow));
     opts.appendChild(switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'));
+    opts.append(...ejectRow(refRow));
     opts.appendChild(fontRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
@@ -590,6 +600,82 @@ html.ext-font-dancing body{letter-spacing:.01em}
     saveHud();
     applyHud();
   }, true);
+  const EJ_KEY = 'extEjectSkin';
+  let ejPreviews = null;
+  const ejWaiting = [];
+  window.addEventListener('message', e => {
+    if (e.source !== window || !e.data || e.data.extEject !== 'previews' || !Array.isArray(e.data.list))
+      return;
+    ejPreviews = e.data.list;
+    while (ejWaiting.length)
+      ejWaiting.shift()();
+  });
+  function ejectRow(refRow) {
+    const r = refRow.cloneNode(false);
+    r.removeAttribute('tip');
+    r.classList.add('ext-bind-row');
+    r.title = 'Picture for the cells you eject (feed). Only you see it';
+    r.append(document.createTextNode('Ejected Cells '));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ext-bind';
+    const current = () => ls.get(EJ_KEY) || 'Default';
+    btn.textContent = current();
+    const grid = document.createElement('div');
+    grid.className = 'ext-ej-grid';
+    grid.hidden = true;
+    const pick = name => {
+      ls.set(EJ_KEY, name === 'Default' ? null : name);
+      btn.textContent = name;
+      for (const b of grid.children)
+        b.classList.toggle('on', b.title === name);
+    };
+    const cell = (name, src) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = name;
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = '';
+        b.append(img);
+      } else
+        b.classList.add('def');
+      if (name === current())
+        b.classList.add('on');
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        pick(name);
+      });
+      return b;
+    };
+    const fill = () => {
+      grid.replaceChildren(cell('Default'), ...ejPreviews.map(([n, src]) => cell(n, src)));
+    };
+    for (const el of [
+        btn,
+        grid
+      ])
+      el.addEventListener('mousedown', e => e.stopPropagation());
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      btn.blur();
+      grid.hidden = !grid.hidden;
+      if (grid.hidden || grid.childElementCount)
+        return;
+      if (ejPreviews)
+        fill();
+      else {
+        ejWaiting.push(fill);
+        window.postMessage({ extEject: 'previews?' }, '*');
+      }
+    });
+    r.appendChild(btn);
+    return [
+      r,
+      grid
+    ];
+  }
   function hudRow(refRow) {
     const r = bindRow(refRow, 'Move HUD ', HUD_BIND);
     r.title = 'Press this key in game to drag the stats, chat, leaderboard and minimap';

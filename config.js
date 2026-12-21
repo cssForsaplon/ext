@@ -22,7 +22,8 @@
     'extHudBind',
     'extHideChatBind',
     'extTrOut',
-    'extAutoIce'
+    'extAutoIce',
+    'extEjectSkin'
   ];
   const NAME_KEY = 'extConfigName';
   const CSS = `
