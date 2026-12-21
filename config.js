@@ -22,7 +22,10 @@
     'extHudBind',
     'extHideChatBind',
     'extTrOut',
-    'extAutoIce'
+    'extAutoIce',
+    'extKeys',
+    'extKeysStyle',
+    'extKeysSize'
   ];
   const NAME_KEY = 'extConfigName';
   const CSS = `

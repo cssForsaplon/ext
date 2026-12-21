@@ -73,10 +73,10 @@ html.ext-chat-hidden .chat-container{display:none !important}
 .ext-section .ext-switch[aria-checked="true"]{background:var(--themes-accent,#8ea1ff);border-color:var(--themes-accent,#8ea1ff)}
 .ext-section .ext-switch[aria-checked="true"]::after{transform:translateX(16px);background:#10141f}
 .ext-section .ext-switch:hover,.ext-section .ext-switch:focus-visible{border-color:#fff}
-html.ext-hud-edit .stats,html.ext-hud-edit .chat-container,html.ext-hud-edit #leaderboard,html.ext-hud-edit .minimap-wrapper{
+html.ext-hud-edit .stats,html.ext-hud-edit .chat-container,html.ext-hud-edit #leaderboard,html.ext-hud-edit .minimap-wrapper,html.ext-hud-edit .ext-keys{
   pointer-events:auto !important;cursor:move !important;outline:2px dashed var(--themes-accent,#8ea1ff);outline-offset:3px;
   border-radius:8px;background-color:color-mix(in srgb,var(--themes-accent,#8ea1ff) 10%,transparent);z-index:2147483000}
-html.ext-hud-edit .stats *,html.ext-hud-edit .chat-container *,html.ext-hud-edit #leaderboard *,html.ext-hud-edit .minimap-wrapper *{cursor:move !important}
+html.ext-hud-edit .stats *,html.ext-hud-edit .chat-container *,html.ext-hud-edit #leaderboard *,html.ext-hud-edit .minimap-wrapper *,html.ext-hud-edit .ext-keys *{cursor:move !important}
 html.ext-hud-edit [data-ext-hud]::before{content:attr(data-ext-hud);position:absolute;top:-9px;left:8px;padding:2px 8px;border-radius:6px;
   font:800 11px Nunito,sans-serif;color:#fff;background:var(--themes-accent,#8ea1ff);white-space:nowrap;pointer-events:none;z-index:5}
 html.ext-hud-edit .stats{position:relative}
@@ -236,6 +236,9 @@ html.ext-font-dancing body{letter-spacing:.01em}
     opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
     opts.appendChild(hudRow(refRow));
     opts.appendChild(switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'));
+    opts.appendChild(switchRow(refRow, 'Key Overlay ', KEYS_ON, 'Shows your game keys on screen and lights up the ones you press. Drag it with Move HUD'));
+    opts.appendChild(cycleRow(refRow, 'Key Overlay style ', KEYS_STYLE, KEYS_STYLES, 'Look of the key overlay. Click to change'));
+    opts.appendChild(cycleRow(refRow, 'Key Overlay size ', KEYS_SIZE, KEYS_SIZES, 'Size of the key overlay. Click to change'));
     opts.appendChild(fontRow(refRow));
     sec.append(head, opts);
     cont.prepend(sec);
@@ -401,6 +404,10 @@ html.ext-font-dancing body{letter-spacing:.01em}
     [
       '.minimap-wrapper',
       'Minimap'
+    ],
+    [
+      '.ext-keys',
+      'Keys'
     ]
   ];
   let hudPos = {};
@@ -590,6 +597,302 @@ html.ext-font-dancing body{letter-spacing:.01em}
     saveHud();
     applyHud();
   }, true);
+  const KEYS_ON = 'extKeys';
+  const KEYS_STYLE = 'extKeysStyle';
+  const KEYS_SIZE = 'extKeysSize';
+  const KEYS_STYLES = [
+    'Glass',
+    'Neon',
+    'Keycap',
+    'Minimal',
+    'RGB'
+  ];
+  const KEYS_SIZES = [
+    'Small',
+    'Medium',
+    'Large'
+  ];
+  const KEY_ACTIONS = [
+    [
+      'switchMultibox',
+      'Multi',
+      'TAB'
+    ],
+    [
+      'feed',
+      'Feed',
+      'W'
+    ],
+    [
+      'feedMacro',
+      'Macro',
+      'E'
+    ],
+    [
+      'splitx2',
+      'Double',
+      'G'
+    ],
+    [
+      'splitx3',
+      'Triple',
+      'H'
+    ],
+    [
+      'split64',
+      '\xD764',
+      'T'
+    ],
+    [
+      'freezeMouse',
+      'Freeze',
+      'F'
+    ],
+    [
+      'stopMovement',
+      'Stop',
+      'X'
+    ],
+    [
+      'split',
+      'Split',
+      'SPACE'
+    ]
+  ];
+  const keyName = code => String(code || '').toUpperCase().replace(/^(LEFT|RIGHT|NUMPAD|DIGIT|KEY)/, '');
+  const capLabel = k => ({
+    SPACE: 'Space',
+    TAB: 'Tab',
+    MOUSE0: 'LMB',
+    MOUSE1: 'MMB',
+    MOUSE2: 'RMB',
+    SHIFTLEFT: 'Shift',
+    SHIFTRIGHT: 'Shift',
+    CONTROLLEFT: 'Ctrl',
+    CONTROLRIGHT: 'Ctrl',
+    ALTLEFT: 'Alt'
+  }[k] || k);
+  const cycleVal = (key, list) => list.includes(ls.get(key)) ? ls.get(key) : list[0];
+  function cycleRow(refRow, label, key, list, tip) {
+    const r = refRow.cloneNode(false);
+    r.removeAttribute('tip');
+    r.classList.add('ext-bind-row');
+    r.title = tip;
+    r.append(document.createTextNode(label));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ext-bind';
+    btn.textContent = cycleVal(key, list);
+    btn.addEventListener('mousedown', e => e.stopPropagation());
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const next = list[(list.indexOf(cycleVal(key, list)) + 1) % list.length];
+      ls.set(key, next);
+      btn.textContent = next;
+      btn.blur();
+      paintKeys();
+    });
+    r.appendChild(btn);
+    return r;
+  }
+  const KEYS_CSS = `
+.ext-keys{position:fixed;left:16px;bottom:200px;z-index:30;pointer-events:none;display:flex;flex-direction:column;gap:calc(5px*var(--ks));
+  font:800 calc(13px*var(--ks)) Nunito,sans-serif;color:#fff;user-select:none;--ks:1;--ka:var(--themes-accent,#8ea1ff);
+  contain:layout style paint;isolation:isolate}
+.ext-keys[data-size="Small"]{--ks:.8}.ext-keys[data-size="Large"]{--ks:1.3}
+.ext-keys .kr{display:flex;gap:calc(5px*var(--ks))}
+.ext-keys .k{min-width:calc(44px*var(--ks));height:calc(44px*var(--ks));padding:0 calc(6px*var(--ks));box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:calc(9px*var(--ks));contain:layout paint}
+.ext-keys .k.w{flex:1}
+.ext-keys .k small{font-size:.62em;font-weight:700;opacity:.6;letter-spacing:.02em}
+.ext-keys .kps{align-self:flex-start;font-size:.75em;opacity:.75;padding-left:2px;font-variant-numeric:tabular-nums}
+/* Glass (no backdrop blur: blurring the game canvas behind it costs a lot every frame) */
+.ext-keys[data-style="Glass"] .k{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),rgba(var(--ext-glass-rgb,0,17,33),.72);
+  border:1px solid rgba(255,255,255,.16)}
+.ext-keys[data-style="Glass"] .k.on{background:color-mix(in srgb,var(--ka) 70%,#000);border-color:var(--ka);transform:scale(.94)}
+/* Neon: the glow is only drawn while a key is held */
+.ext-keys[data-style="Neon"] .k{background:rgba(5,5,12,.8);border:2px solid color-mix(in srgb,var(--ka) 35%,transparent);color:color-mix(in srgb,var(--ka) 60%,#fff)}
+.ext-keys[data-style="Neon"] .k.on{border-color:var(--ka);color:#fff;box-shadow:0 0 10px var(--ka)}
+/* Keycap */
+.ext-keys[data-style="Keycap"] .k{background:linear-gradient(#3a3f4b,#262a33);border:1px solid #14161b;color:#e8ecf3;box-shadow:0 calc(4px*var(--ks)) 0 #111318}
+.ext-keys[data-style="Keycap"] .k.on{transform:translateY(calc(3px*var(--ks)));box-shadow:0 1px 0 #111318;
+  background:linear-gradient(color-mix(in srgb,var(--ka) 70%,#3a3f4b),color-mix(in srgb,var(--ka) 55%,#262a33))}
+/* Minimal */
+.ext-keys[data-style="Minimal"] .k{background:transparent;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.75)}
+.ext-keys[data-style="Minimal"] .k.on{background:#fff;color:#000;border-color:#fff}
+/* RGB: the colour moves in 12 steps per cycle (a few repaints a second), not every frame */
+@keyframes ext-keys-rgb{0%{border-color:#ff3d6e}17%{border-color:#ffb43d}33%{border-color:#c9ff3d}50%{border-color:#3dffa8}
+  67%{border-color:#3db4ff}83%{border-color:#b43dff}100%{border-color:#ff3d6e}}
+.ext-keys[data-style="RGB"] .k{background:rgba(10,10,16,.75);border:2px solid #ff3d6e;animation:ext-keys-rgb 3s steps(12) infinite}
+.ext-keys[data-style="RGB"] .k.on{background:#ff3d6e;transform:scale(.94)}
+`;
+  let keysEl = null, keysSig = '', kpsEl = null, kpsShown = -1, hkRaw = null, hkList = null;
+  const keysDown = new Set();
+  const pressTimes = [];
+  const capsByKey = new Map();
+  function gameHotkeys() {
+    const raw = localStorage.getItem('hotkeys');
+    if (raw === hkRaw && hkList)
+      return hkList;
+    hkRaw = raw;
+    let saved = {};
+    try {
+      saved = JSON.parse(raw || '{}') || {};
+    } catch (_) {
+    }
+    return hkList = KEY_ACTIONS.map(([act, cap, def]) => [
+      act in saved ? saved[act] : def,
+      cap
+    ]).filter(([k]) => k);
+  }
+  function buildKeys() {
+    const hk = gameHotkeys();
+    const mouse = [
+      [
+        'MOUSE0',
+        ''
+      ],
+      [
+        'MOUSE2',
+        ''
+      ]
+    ];
+    for (const m of mouse) {
+      const b = hk.find(([k]) => k === m[0]);
+      if (b)
+        m[1] = b[1];
+    }
+    const keys = hk.filter(([k]) => !k.startsWith('MOUSE'));
+    const space = keys.filter(([k]) => k === 'SPACE');
+    const rest = keys.filter(([k]) => k !== 'SPACE');
+    const sig = JSON.stringify([
+      rest,
+      space,
+      mouse
+    ]);
+    if (sig === keysSig && keysEl.childElementCount)
+      return;
+    keysSig = sig;
+    capsByKey.clear();
+    const frag = document.createDocumentFragment();
+    const cap = (k, c, wide) => {
+      const d = document.createElement('div');
+      d.className = 'k' + (wide ? ' w' : '') + (keysDown.has(k) ? ' on' : '');
+      d.append(capLabel(k));
+      if (c) {
+        const s = document.createElement('small');
+        s.textContent = c;
+        d.append(s);
+      }
+      if (!capsByKey.has(k))
+        capsByKey.set(k, []);
+      capsByKey.get(k).push(d);
+      return d;
+    };
+    for (let i = 0; i < rest.length; i += 4) {
+      const row = document.createElement('div');
+      row.className = 'kr';
+      for (const [k, c] of rest.slice(i, i + 4))
+        row.append(cap(k, c));
+      frag.append(row);
+    }
+    const last = document.createElement('div');
+    last.className = 'kr';
+    for (const [k, c] of space)
+      last.append(cap(k, c, true));
+    for (const [k, c] of mouse)
+      last.append(cap(k, c));
+    frag.append(last);
+    kpsEl = document.createElement('div');
+    kpsEl.className = 'kps';
+    kpsShown = -1;
+    frag.append(kpsEl);
+    keysEl.replaceChildren(frag);
+  }
+  function showKps() {
+    const now = performance.now();
+    while (pressTimes.length && now - pressTimes[0] > 1000)
+      pressTimes.shift();
+    if (kpsEl && pressTimes.length !== kpsShown) {
+      kpsShown = pressTimes.length;
+      kpsEl.textContent = kpsShown + ' KPS';
+    }
+  }
+  function paintKeys() {
+    if (ls.get(KEYS_ON) !== '1') {
+      if (keysEl)
+        keysEl.remove();
+      keysEl = kpsEl = null;
+      keysSig = '';
+      capsByKey.clear();
+      return;
+    }
+    if (!document.body)
+      return;
+    if (!document.getElementById('ext-keys-css')) {
+      const st = document.createElement('style');
+      st.id = 'ext-keys-css';
+      st.textContent = KEYS_CSS;
+      document.head.appendChild(st);
+    }
+    if (!keysEl || !keysEl.isConnected) {
+      keysEl = document.createElement('div');
+      keysEl.className = 'ext-keys';
+      keysSig = '';
+      document.body.appendChild(keysEl);
+      applyHud();
+    }
+    const style = cycleVal(KEYS_STYLE, KEYS_STYLES), size = cycleVal(KEYS_SIZE, KEYS_SIZES);
+    if (keysEl.dataset.style !== style)
+      keysEl.dataset.style = style;
+    if (keysEl.dataset.size !== size)
+      keysEl.dataset.size = size;
+    buildKeys();
+    showKps();
+  }
+  setInterval(paintKeys, 500);
+  function setKey(k, down) {
+    if (down) {
+      if (keysDown.has(k))
+        return;
+      keysDown.add(k);
+      if (!keysEl)
+        return;
+      pressTimes.push(performance.now());
+    } else if (!keysDown.delete(k) || !keysEl)
+      return;
+    const els = capsByKey.get(k);
+    if (els)
+      for (const el of els)
+        el.classList.toggle('on', down);
+    if (down)
+      showKps();
+  }
+  const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  const kOpt = {
+    capture: true,
+    passive: true
+  };
+  window.addEventListener('keydown', e => {
+    if (keysEl && !e.repeat && !typing(e.target))
+      setKey(keyName(e.code), true);
+  }, kOpt);
+  window.addEventListener('keyup', e => {
+    if (keysDown.size)
+      setKey(keyName(e.code), false);
+  }, kOpt);
+  window.addEventListener('mousedown', e => {
+    if (keysEl)
+      setKey('MOUSE' + e.button, true);
+  }, kOpt);
+  window.addEventListener('mouseup', e => {
+    if (keysDown.size)
+      setKey('MOUSE' + e.button, false);
+  }, kOpt);
+  window.addEventListener('blur', () => {
+    for (const k of [...keysDown])
+      setKey(k, false);
+  });
   function hudRow(refRow) {
     const r = bindRow(refRow, 'Move HUD ', HUD_BIND);
     r.title = 'Press this key in game to drag the stats, chat, leaderboard and minimap';
