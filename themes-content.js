@@ -216,6 +216,25 @@ html.ext-font-dancing body{letter-spacing:.01em}
     }
   }
   setOp(bgOp);
+  let secRef = null;
+  function extSub(id, title, nodes, tagged) {
+    const sec = secRef.cloneNode(false);
+    sec.classList.add('ext-section', 'ext-sub');
+    sec.dataset.sub = id;
+    const head = secRef.querySelector('.header').cloneNode(false);
+    head.textContent = title + ' ';
+    if (tagged) {
+      const tag = document.createElement('span');
+      tag.className = 'right silent';
+      tag.textContent = 'Ext';
+      head.appendChild(tag);
+    }
+    const opts = secRef.querySelector('.options').cloneNode(false);
+    opts.append(...nodes);
+    sec.append(head, opts);
+    return sec;
+  }
+  window.__extSub = (id, title, nodes) => secRef ? extSub(id, title, nodes) : null;
   function mountExt() {
     const isSettings = c => [...c.querySelectorAll('.section > .header')].some(h => /^(Renderer|Game)/.test(h.textContent.trim()));
     const cont = [...document.querySelectorAll('.content.fade-box > .container')].find(isSettings);
@@ -225,11 +244,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     const refRow = cont.querySelector('.option-row');
     if (!ref || !refRow || !ref.querySelector('.header') || !ref.querySelector('.options'))
       return;
-    const sec = ref.cloneNode(false);
-    sec.classList.add('ext-section');
-    const head = ref.querySelector('.header').cloneNode(false);
-    head.textContent = 'Ext';
-    const opts = ref.querySelector('.options').cloneNode(false);
+    secRef = ref;
     const row = refRow.cloneNode(true);
     row.removeAttribute('tip');
     for (const n of [...row.childNodes])
@@ -249,14 +264,16 @@ html.ext-font-dancing body{letter-spacing:.01em}
       setOp(+inp.value);
       span.textContent = inp.value + '%';
     });
-    opts.appendChild(row);
-    opts.appendChild(bindRow(refRow, 'Hide Chat ', BIND_KEY));
-    opts.appendChild(hudRow(refRow));
-    opts.appendChild(switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'));
-    opts.append(...ejectRow(refRow));
-    opts.appendChild(fontRow(refRow));
-    sec.append(head, opts);
-    cont.prepend(sec);
+    cont.prepend(extSub('menu', 'Menu', [
+      row,
+      fontRow(refRow)
+    ], true), extSub('hud', 'Chat & HUD', [
+      bindRow(refRow, 'Hide Chat ', BIND_KEY),
+      hudRow(refRow)
+    ]), extSub('game', 'Gameplay', [
+      switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'),
+      ...ejectRow(refRow)
+    ]));
   }
   const BIND_KEY = 'extHideChatBind';
   const HIDDEN_KEY = 'extChatHidden';

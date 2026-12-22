@@ -3637,15 +3637,12 @@
     const cont = [...document.querySelectorAll('.content.fade-box > .container')].find(isSettings);
     if (!cont || cont.querySelector('.ext-pets-sec'))
       return;
-    const ref = [...cont.querySelectorAll('.section')].find(s => !s.classList.contains('ext-section'));
-    const slideRow = [...cont.querySelectorAll('.option-row')].find(r => r.querySelector(':scope > input[type=range]') && r.querySelector(':scope > .right'));
-    if (!ref || !slideRow || !ref.querySelector('.header') || !ref.querySelector('.options'))
+    const extOpts = cont.querySelector('.ext-section > .options');
+    if (!extOpts || typeof window.__extSub !== 'function')
       return;
-    const sec = ref.cloneNode(false);
-    sec.classList.add('ext-pets-sec');
-    const head = ref.querySelector('.header').cloneNode(false);
-    head.textContent = 'Pets';
-    const opts = ref.querySelector('.options').cloneNode(false);
+    const slideRow = [...cont.querySelectorAll('.option-row')].find(r => r.querySelector(':scope > input[type=range]') && r.querySelector(':scope > .right'));
+    if (!slideRow)
+      return;
     const plain = label => {
       const r = slideRow.cloneNode(false);
       r.removeAttribute('tip');
@@ -3827,13 +3824,20 @@
       toggle.blur();
     });
     help.append(toggle, body);
-    opts.append(grid, nameRow, sizeRow, talkRow, keyRow, modelRow, help);
-    sec.append(head, opts);
-    const ext = cont.querySelector('.ext-section');
-    if (ext)
-      ext.after(sec);
-    else
-      cont.prepend(sec);
+    const sub = window.__extSub('pets', 'Pets', [
+      grid,
+      nameRow,
+      sizeRow,
+      talkRow,
+      keyRow,
+      modelRow,
+      help
+    ]);
+    if (!sub)
+      return;
+    sub.classList.add('ext-pets-sec');
+    const blocks = cont.querySelectorAll('.ext-section');
+    blocks[blocks.length - 1].after(sub);
   }
   const start = () => {
     spawn();
