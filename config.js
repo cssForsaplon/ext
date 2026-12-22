@@ -23,7 +23,11 @@
     'extHideChatBind',
     'extTrOut',
     'extAutoIce',
-    'extEjectSkin'
+    'extEjectSkin',
+    'extPet',
+    'extPetName',
+    'extPetSize',
+    'extPetQuiet'
   ];
   const NAME_KEY = 'extConfigName';
   const CSS = `

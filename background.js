@@ -29,6 +29,71 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   })).catch(() => sendResponse({ error: 'net' }));
   return true;
 });
+async function petGemini(msg) {
+  const key = String(msg.key || '').trim();
+  if (!key)
+    return { error: 'no key' };
+  const model = (String(msg.model || '').trim() || 'gemini-flash-latest').replace(/[^A-Za-z0-9._-]/g, '');
+  const contents = (msg.messages || []).slice(-20).map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: String(m.content || '').slice(0, 600) }]
+  }));
+  const tries = PET_THINK[model] ? [PET_THINK[model]] : [
+    { thinkingLevel: 'minimal' },
+    { thinkingBudget: 0 },
+    null
+  ];
+  let last = '';
+  for (const think of tries) {
+    const gen = {
+      temperature: 1,
+      maxOutputTokens: 300
+    };
+    if (think && think !== 'none')
+      gen.thinkingConfig = think;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20000);
+    let r, j;
+    try {
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: {
+          'content-type': 'application/json',
+          'x-goog-api-key': key
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: String(msg.system || '').slice(0, 3000) }] },
+          contents,
+          generationConfig: gen
+        })
+      });
+      j = await r.json().catch(() => ({}));
+    } catch (e) {
+      return { error: ctl.signal.aborted ? 'timeout' : 'net' };
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!r.ok) {
+      last = (j.error && j.error.message ? j.error.message : 'HTTP ' + r.status).slice(0, 120);
+      if (r.status === 400 && think && /think/i.test(last))
+        continue;
+      return { error: last };
+    }
+    PET_THINK[model] = think || 'none';
+    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const text = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
+    return text ? { text } : { error: 'empty answer' };
+  }
+  return { error: last || 'failed' };
+}
+const PET_THINK = {};
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'ext-pet-ai' || !sender.tab)
+    return;
+  petGemini(msg).then(sendResponse, e => sendResponse({ error: String(e && e.message || e).slice(0, 120) }));
+  return true;
+});
 const SESSION_URL = 'https://selfeedtest.duckdns.org/';
 const SESSIONS_KEY = 'extSessions';
 async function sessionOp(op, id) {
