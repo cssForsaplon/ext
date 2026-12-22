@@ -3,8 +3,6 @@
     return;
   window.__extHooked = true;
   const PLAY_MS = 8000;
-  const SILENT_MS = 30000;
-  const COUNT_FRESH_MS = 30000;
   const FORGET_MS = 300000;
   const NativeWS = window.WebSocket;
   const td8 = new TextDecoder('utf-8');
@@ -17,6 +15,7 @@
       23,
       49,
       62,
+      63,
       246,
       254
     ])
@@ -81,6 +80,15 @@
         p.tagId = tagId;
       p.lastInfo = now;
       p.goneAt = 0;
+      if (p.name && p.name !== 'Unnamed') {
+        for (const q of [...this.players.values()]) {
+          if (q === p || q.goneAt || q.name !== p.name || q.skin !== p.skin || q.bot)
+            continue;
+          if (now - q.lastPlay < PLAY_MS)
+            continue;
+          this.removePlayer(q.pid);
+        }
+      }
       return p;
     }
     setPlaying(pid, now, name) {
@@ -108,9 +116,11 @@
       this.players.delete(pid);
     }
     sweepRemovedPlayers(now) {
-      for (const p of [...this.players.values()])
-        if (now - Math.max(p.lastInfo, p.lastPlay, p.goneAt) > FORGET_MS)
+      for (const p of [...this.players.values()]) {
+        const done = p.goneAt ? now - p.goneAt : !p.name ? now - Math.max(p.lastInfo, p.lastPlay) : 0;
+        if (done > FORGET_MS)
           this.removePlayer(p.pid);
+      }
     }
     destroy() {
       this.players.clear();
@@ -186,6 +196,9 @@
       sock.spectators = u16(u, 1);
     } else if (op === 62 && u.length === 12) {
       sock.connected = u16(u, 5);
+      sock.connectedAt = now;
+    } else if (op === 63 && u.length === 3) {
+      sock.connected = u16(u, 1);
       sock.connectedAt = now;
     } else if (op === 254) {
       sock.stats = JSON.parse(readStr8(u, 1).str);
@@ -287,54 +300,10 @@
       return 'gone';
     if (play && now - play < PLAY_MS)
       return 'play';
-    if (info && now - info > SILENT_MS)
-      return 'gone';
     return known ? 'idle' : 'unknown';
   }
-  let watchUrl = '';
-  let watchers = [];
-  const idleSince = new Map();
-  const prevState = new Map();
-  function updateWatchers(group, all, own, now, url, stateMap) {
-    if (url !== watchUrl) {
-      watchUrl = url;
-      watchers = [];
-      idleSince.clear();
-      prevState.clear();
-    }
-    const states = new Map();
-    for (const p of all.values()) {
-      if (p.bot || own.has(p.pid))
-        continue;
-      const st = stateMap.get(p.pid);
-      states.set(p.pid, st);
-      if (st === 'idle' && prevState.get(p.pid) !== 'idle')
-        idleSince.set(p.pid, now);
-      prevState.set(p.pid, st);
-    }
-    watchers = watchers.filter(pid => states.get(pid) === 'idle');
-    let count = 0;
-    for (const s of group)
-      count += s.spectators || 0;
-    if (watchers.length < count) {
-      const cands = [...states].filter(([pid, st]) => st === 'idle' && !watchers.includes(pid)).map(([pid]) => pid).sort((a, b) => (idleSince.get(b) || 0) - (idleSince.get(a) || 0));
-      while (watchers.length < count && cands.length)
-        watchers.push(cands.shift());
-    }
-    while (watchers.length > count)
-      watchers.pop();
-    return new Set(watchers);
-  }
-  function lastHeard(group, pid) {
-    let t = 0;
-    for (const s of group) {
-      const p = s.pm.getPlayer(pid);
-      if (p)
-        t = Math.max(t, p.lastInfo, p.lastPlay);
-    }
-    return t;
-  }
   let pruneTick = 0;
+  let mismatchSince = 0, mismatchUrl = '';
   function prune(group, now) {
     for (const s of group)
       s.pm.sweepRemovedPlayers(now);
@@ -375,7 +344,8 @@
     const stateMap = new Map();
     for (const p of all.values())
       stateMap.set(p.pid, own.has(p.pid) ? 'self' : stateOf(group, p.pid, now));
-    if (typeof cur.connected === 'number' && now - (cur.connectedAt || 0) < COUNT_FRESH_MS) {
+    const unsure = new Set();
+    if (typeof cur.connected === 'number') {
       const limit = Math.max(0, cur.connected - group.length);
       let live = 0;
       const idle = [];
@@ -390,14 +360,25 @@
           idle.push(p.pid);
         }
       }
-      let extra = live - limit;
-      if (extra > 0) {
-        idle.sort((a, b) => lastHeard(group, a) - lastHeard(group, b));
-        for (let i = 0; i < idle.length && extra > 0; i++, extra--)
-          stateMap.set(idle[i], 'unknown');
-      }
+      if (live > limit) {
+        if (!mismatchSince || mismatchUrl !== cur.url) {
+          mismatchSince = now;
+          mismatchUrl = cur.url;
+        }
+        if (now - mismatchSince > PLAY_MS + 2000) {
+          if (idle.length && live - limit >= idle.length) {
+            for (const pid of idle) {
+              for (const s of group)
+                s.pm.delayedRemovePlayer(pid, now);
+              stateMap.set(pid, 'gone');
+            }
+          } else
+            for (const pid of idle)
+              unsure.add(pid);
+        }
+      } else
+        mismatchSince = 0;
     }
-    const watching = updateWatchers(group, all, own, now, cur.url, stateMap);
     for (const p of all.values()) {
       if (p.bot || !p.name)
         continue;
@@ -407,7 +388,7 @@
       players.push({
         ...p,
         state,
-        watching: watching.has(p.pid)
+        unsure: unsure.has(p.pid)
       });
     }
     const leaderboard = cur.lb.map(pid => all.get(pid)?.name).filter(Boolean);
@@ -429,7 +410,7 @@
         p.skin,
         p.color,
         p.state,
-        p.watching
+        p.unsure
       ]),
       leaderboard,
       msg.spectators,

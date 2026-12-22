@@ -107,12 +107,15 @@
           color: p.color || '',
           state: 'gone',
           count: 0,
-          watching: false
+          unsure: true,
+          pids: []
         });
+      if (!p.unsure && p.state !== 'gone')
+        g.unsure = false;
+      if (p.pid && p.state !== 'gone')
+        g.pids.push(p.pid);
       if (RANK[p.state] > RANK[g.state])
         g.state = p.state;
-      if (p.watching)
-        g.watching = true;
       if (p.state !== 'gone')
         g.count++;
       if (!g.color && p.color)
@@ -132,13 +135,16 @@
             count: g.count,
             leftAt: 0,
             joinedAt: now,
-            watching: g.watching
+            unsure: g.unsure,
+            pids: g.pids
           });
         continue;
       }
+      r.unsure = g.unsure;
+      if (g.pids.length)
+        r.pids = g.pids;
       r.color = g.color || r.color;
       r.count = g.count;
-      r.watching = g.watching;
       setState(r, g.state, now);
     }
     for (const [key, r] of roster)
@@ -176,7 +182,8 @@
         r.state,
         r.count,
         r.color,
-        !!r.watching
+        !!r.unsure,
+        (r.pids || []).join()
       ]),
       maxPlayers,
       inMenu
@@ -224,20 +231,24 @@ html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none 
   transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .25s ease,margin-top .3s cubic-bezier(.4,0,.2,1)}
 #ext-panel .sp-body > .sp-list{min-height:0}
 #ext-panel.collapsed .sp-body{grid-template-rows:0fr;opacity:0;margin-top:0}
-#ext-panel .sp-eye{flex:0 0 auto;display:flex;align-items:center;color:#8ec5ff;opacity:.9}
-#ext-panel .sp-eye svg{width:15px;height:15px}
 #ext-panel .sp-list{max-height:220px;overflow-y:auto;overscroll-behavior:contain;padding-right:6px;
   scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
 #ext-panel .sp-list::-webkit-scrollbar{width:5px}
 #ext-panel .sp-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:3px}
-#ext-panel .sp-row{display:flex;align-items:center;gap:8px;margin:3px 0;transition:opacity .4s}
-#ext-panel .sp-row.left{opacity:.55}
-#ext-panel .sp-av{flex:0 0 24px;width:24px;height:24px;border-radius:50%;box-sizing:border-box;
+#ext-panel .sp-row{display:flex;align-items:center;gap:6px;margin:3px 0;padding:1px 2px;transition:opacity .4s}
+#ext-panel .sp-av{flex:0 0 20px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;
   border:2px solid #2ecc40;box-shadow:0 0 6px rgba(46,204,64,.7);background:#333;overflow:hidden}
 #ext-panel .sp-row.left .sp-av{border-color:#e53935;box-shadow:0 0 6px rgba(229,57,53,.7)}
+#ext-panel .sp-row.unsure .sp-av{border-color:#8a8a8a;box-shadow:none}
 #ext-panel .sp-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-#ext-panel .sp-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-#ext-panel .sp-row.left .sp-name{text-decoration:line-through;text-decoration-color:rgba(229,57,53,.8)}
+#ext-panel .sp-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-size:13px}
+#ext-panel .sp-name b{font-weight:700}
+#ext-panel .sp-id{color:rgba(255,255,255,.5);font-weight:400}
+/* in the menu (not playing): dimmed name, like the server list in old clients */
+#ext-panel .sp-row.menu .sp-name b{opacity:.45}
+#ext-panel .sp-row.unsure{opacity:.6}
+#ext-panel .sp-row.left{opacity:.5}
+#ext-panel .sp-row.left .sp-name b{color:#ff8a80;text-decoration:line-through;text-decoration-color:rgba(229,57,53,.8)}
 #ext-panel .sp-x{flex:0 0 auto;font-size:11px;opacity:.6}
 #ext-panel .sp-muted{opacity:.6;font-size:12px;margin-top:4px}
 #ext-panel .sp-row{cursor:pointer;border-radius:4px}
@@ -245,6 +256,7 @@ html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none 
 #ext-panel .sp-row.sp-menu{cursor:default;opacity:.85}
 #ext-panel .sp-row.sp-menu:hover{background:none}
 #ext-panel .sp-row.sp-menu .sp-av{border-style:dashed;background:transparent}
+#ext-panel .sp-row.sp-menu .sp-name{opacity:.45}
 #ext-menu{position:fixed;z-index:2147483600;min-width:130px;padding:6px;box-sizing:border-box;
   background:rgba(17,17,17,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#fff;font-family:inherit;font-size:13px;
@@ -402,8 +414,10 @@ html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none 
         r.skin,
         r.color,
         r.online,
+        r.state,
         r.count,
-        !!r.watching
+        !!(r.online && r.unsure),
+        (r.pids || []).join()
       ]);
       const old = drawn.get(r.key);
       if (old && old.sig === sig && !(old.failedAt && Date.now() - old.failedAt > 30000)) {
@@ -417,7 +431,9 @@ html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none 
         failedAt: 0
       };
       const row = item.row = document.createElement('div');
-      row.className = 'sp-row' + (r.online ? '' : ' left');
+      row.className = 'sp-row' + (r.online ? (r.state === 'play' ? ' playing' : ' menu') + (r.unsure ? ' unsure' : '') : ' left');
+      if (r.online && r.unsure)
+        row.title = 'In the menu, and the server\'s counter says someone left: may have left';
       row.dataset.key = r.key;
       const av = document.createElement('div');
       av.className = 'sp-av';
@@ -437,15 +453,17 @@ html:not(.ext-playing) #ext-panel,html:not(.ext-playing) #ext-menu{display:none 
       }
       const nm = document.createElement('div');
       nm.className = 'sp-name';
-      nm.textContent = r.name;
-      row.append(av, nm);
-      if (r.online && r.watching) {
-        const eye = document.createElement('span');
-        eye.className = 'sp-eye';
-        eye.title = 'Watching you';
-        eye.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-        row.appendChild(eye);
+      const b = document.createElement('b');
+      b.textContent = r.name;
+      nm.appendChild(b);
+      const pids = r.pids || [];
+      if (pids.length) {
+        const id = document.createElement('span');
+        id.className = 'sp-id';
+        id.textContent = ' (pid: ' + pids.join(', ') + ')';
+        nm.appendChild(id);
       }
+      row.append(av, nm);
       if (r.online && r.count > 1) {
         const x = document.createElement('span');
         x.className = 'sp-x';
