@@ -3,14 +3,17 @@
     return;
   window.__extHooked = true;
   const PLAY_MS = 8000;
+  const SILENT_MS = 30000;
   const COUNT_FRESH_MS = 30000;
   const FORGET_MS = 300000;
   const NativeWS = window.WebSocket;
   const td8 = new TextDecoder('utf-8');
   const WATCH = new Uint8Array(256);
   for (const op of [
+      4,
       12,
       15,
+      16,
       23,
       49,
       62,
@@ -33,8 +36,89 @@
   function cleanName(s) {
     return String(s || '').replace(/[\uFFFD\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, '').trim();
   }
+  class PlayerManager {
+    constructor() {
+      this.players = new Map();
+      this.botCount = 0;
+    }
+    get playerCount() {
+      let n = 0;
+      for (const p of this.players.values())
+        if (p.name && !p.bot && !p.goneAt)
+          n++;
+      return n;
+    }
+    getPlayer(pid) {
+      return this.players.get(pid) || null;
+    }
+    entry(pid) {
+      let p = this.players.get(pid);
+      if (!p)
+        this.players.set(pid, p = {
+          pid,
+          name: '',
+          skin: '',
+          color: '',
+          bot: false,
+          tagId: null,
+          lastInfo: 0,
+          lastPlay: 0,
+          goneAt: 0
+        });
+      return p;
+    }
+    setPlayerData({pid, nickname, skin, skinUrl, perk_color, tagId, bot}, now) {
+      const p = this.entry(pid);
+      if (!!bot !== p.bot)
+        this.botCount += bot ? 1 : -1;
+      p.bot = !!bot;
+      p.name = cleanName(nickname) || 'Unnamed';
+      if (skin !== undefined || skinUrl !== undefined)
+        p.skin = String(skinUrl || skin || '');
+      if (perk_color !== undefined)
+        p.color = String(perk_color || '');
+      if (tagId !== undefined)
+        p.tagId = tagId;
+      p.lastInfo = now;
+      p.goneAt = 0;
+      return p;
+    }
+    setPlaying(pid, now, name) {
+      const known = this.players.get(pid);
+      if (!known && !name) {
+        this.entry(pid).lastPlay = now;
+        return;
+      }
+      const p = known || this.entry(pid);
+      p.lastPlay = now;
+      if (!p.name && name)
+        p.name = cleanName(name);
+    }
+    delayedRemovePlayer(pid, now) {
+      const p = this.entry(pid);
+      p.goneAt = now;
+      p.lastPlay = 0;
+    }
+    removePlayer(pid) {
+      const p = this.players.get(pid);
+      if (!p)
+        return;
+      if (p.bot)
+        this.botCount--;
+      this.players.delete(pid);
+    }
+    sweepRemovedPlayers(now) {
+      for (const p of [...this.players.values()])
+        if (now - Math.max(p.lastInfo, p.lastPlay, p.goneAt) > FORGET_MS)
+          this.removePlayer(p.pid);
+    }
+    destroy() {
+      this.players.clear();
+      this.botCount = 0;
+    }
+  }
   function parse(sock, op, u) {
-    const players = sock.players;
+    const pm = sock.pm;
     const now = Date.now();
     if (op === 15) {
       if (u.length < 4)
@@ -46,29 +130,42 @@
       const sk = readStr8(u, n.pos);
       const co = readStr8(u, sk.pos);
       const bot = co.pos + 1 < u.length ? !!u[co.pos + 1] : false;
-      const name = cleanName(n.str) || 'Unnamed';
-      players.set(pid, {
+      pm.setPlayerData({
         pid,
-        name,
-        skin: sk.str,
-        color: co.str,
+        nickname: n.str,
+        skinUrl: sk.str,
+        perk_color: co.str,
         bot
-      });
-      sock.lastInfo.set(pid, now);
-      sock.gone.delete(pid);
+      }, now);
       sock.active = true;
+    } else if (op === 16) {
+      const list = JSON.parse(readStr8(u, 1).str);
+      if (!Array.isArray(list))
+        return;
+      for (const d of list)
+        if (d && +d.pid)
+          pm.setPlayerData({
+            ...d,
+            pid: +d.pid
+          }, now);
+      sock.active = true;
+    } else if (op === 4) {
+      for (let pos = 1; pos + 1 < u.length; pos += 2) {
+        const pid = u16(u, pos);
+        if (!pid)
+          break;
+        pm.delayedRemovePlayer(pid, now);
+      }
     } else if (op === 246) {
       const pid = u16(u, 1);
-      if (pid) {
-        sock.gone.set(pid, now);
-        sock.lastPlay.delete(pid);
-      }
+      if (pid)
+        pm.delayedRemovePlayer(pid, now);
     } else if (op === 12) {
       for (let pos = 1; pos + 1 < u.length; pos += 4) {
         const pid = u16(u, pos);
         if (!pid)
           break;
-        sock.lastPlay.set(pid, now);
+        pm.setPlaying(pid, now);
       }
       sock.active = true;
     } else if (op === 49) {
@@ -82,18 +179,7 @@
         if (!pid)
           continue;
         lb.push(pid);
-        sock.lastPlay.set(pid, now);
-        if (!players.has(pid)) {
-          const name = cleanName(n.str);
-          if (name)
-            players.set(pid, {
-              pid,
-              name,
-              skin: '',
-              color: '',
-              bot: false
-            });
-        }
+        pm.setPlaying(pid, now, n.str);
       }
       sock.lb = lb;
     } else if (op === 23) {
@@ -109,10 +195,7 @@
     const sock = {
       id: ++seq,
       url: String(url || ''),
-      players: new Map(),
-      lastInfo: new Map(),
-      lastPlay: new Map(),
-      gone: new Map(),
+      pm: new PlayerManager(),
       lb: [],
       spectators: null,
       stats: null,
@@ -184,26 +267,28 @@
   function stateOf(group, pid, now) {
     let goneAt = 0, info = 0, play = 0, known = false;
     for (const s of group) {
-      const g = s.gone.get(pid);
-      if (g > goneAt)
-        goneAt = g;
-      const i = s.lastInfo.get(pid);
-      if (i !== undefined) {
+      const p = s.pm.getPlayer(pid);
+      if (!p)
+        continue;
+      if (p.goneAt > goneAt)
+        goneAt = p.goneAt;
+      if (p.lastInfo) {
         known = true;
-        if (i > info)
-          info = i;
+        if (p.lastInfo > info)
+          info = p.lastInfo;
       }
-      const p = s.lastPlay.get(pid);
-      if (p !== undefined) {
+      if (p.lastPlay) {
         known = true;
-        if (p > play)
-          play = p;
+        if (p.lastPlay > play)
+          play = p.lastPlay;
       }
     }
     if (goneAt && goneAt >= info && goneAt >= play)
       return 'gone';
     if (play && now - play < PLAY_MS)
       return 'play';
+    if (info && now - info > SILENT_MS)
+      return 'gone';
     return known ? 'idle' : 'unknown';
   }
   let watchUrl = '';
@@ -243,34 +328,16 @@
   function lastHeard(group, pid) {
     let t = 0;
     for (const s of group) {
-      const i = s.lastInfo.get(pid);
-      if (i > t)
-        t = i;
-      const p = s.lastPlay.get(pid);
-      if (p > t)
-        t = p;
+      const p = s.pm.getPlayer(pid);
+      if (p)
+        t = Math.max(t, p.lastInfo, p.lastPlay);
     }
     return t;
   }
   let pruneTick = 0;
   function prune(group, now) {
-    for (const s of group) {
-      for (const pid of s.players.keys()) {
-        const t = Math.max(s.lastInfo.get(pid) || 0, s.lastPlay.get(pid) || 0, s.gone.get(pid) || 0);
-        if (now - t > FORGET_MS) {
-          s.players.delete(pid);
-          s.lastInfo.delete(pid);
-          s.lastPlay.delete(pid);
-          s.gone.delete(pid);
-        }
-      }
-      for (const [pid, t] of s.lastPlay)
-        if (!s.players.has(pid) && now - t > FORGET_MS)
-          s.lastPlay.delete(pid);
-      for (const [pid, t] of s.gone)
-        if (!s.players.has(pid) && now - t > FORGET_MS)
-          s.gone.delete(pid);
-    }
+    for (const s of group)
+      s.pm.sweepRemovedPlayers(now);
   }
   let changed = false;
   let lastKey = '';
@@ -300,8 +367,8 @@
     const group = [...sockets].filter(s => s.active && s.url === cur.url);
     const all = new Map();
     for (const s of group)
-      for (const p of s.players.values())
-        if (!all.has(p.pid) || !all.get(p.pid).skin && p.skin)
+      for (const p of s.pm.players.values())
+        if (p.name && (!all.has(p.pid) || !all.get(p.pid).skin && p.skin))
           all.set(p.pid, p);
     if (++pruneTick % 30 === 0)
       prune(group, now);
@@ -435,6 +502,11 @@
     if (!skin)
       return '';
     if (/^https?:\/\//i.test(skin)) {
+      if (/^https:\/\/skins-selfeed\.duckdns\.org\/s\/?$/i.test(skin))
+        return location.origin + '/skins/' + '4908c425741a031914050d31';
+      const sf = /^https:\/\/skins-selfeed\.duckdns\.org\/s\/([A-Za-z0-9_-]{1,64})$/i.exec(skin);
+      if (sf)
+        return location.origin + '/skins/' + sf[1];
       const m = /^https:\/\/skins\.(?:mavor|vanis)\.io\/s\/([A-Za-z0-9_-]{1,64})$/.exec(skin);
       return m ? location.origin + '/skins/' + m[1] : skin;
     }

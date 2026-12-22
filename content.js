@@ -47,6 +47,11 @@
     if (!skin)
       return '';
     if (/^https?:\/\//i.test(skin)) {
+      if (/^https:\/\/skins-selfeed\.duckdns\.org\/s\/?$/i.test(skin))
+        return SKIN_BASE + '4908c425741a031914050d31';
+      const sf = /^https:\/\/skins-selfeed\.duckdns\.org\/s\/([A-Za-z0-9_-]{1,64})$/i.exec(skin);
+      if (sf)
+        return SKIN_BASE + sf[1];
       const m = /^https:\/\/skins\.(?:mavor|vanis)\.io\/s\/([A-Za-z0-9_-]{1,64})$/.exec(skin);
       return m ? SKIN_BASE + m[1] : skin;
     }
