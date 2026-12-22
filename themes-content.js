@@ -76,6 +76,14 @@ html.ext-chat-hidden .chat-container{display:none !important}
 .ext-section .ext-ej-grid button.on{border:2px solid var(--themes-accent,#8ea1ff);background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 18%,transparent)}
 .ext-section .ext-ej-grid img{width:78%;height:78%;pointer-events:none}
 .ext-section .ext-ej-grid button.def::after{content:"";width:62%;height:62%;border-radius:50%;background:#7a7a86}
+.option-row:has(> input[type=range]) > span.right{cursor:text;padding:0 6px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035);transition:border-color .15s,background .15s}
+.option-row:has(> input[type=range]) > span.right:hover{border-color:var(--themes-accent,#8ea1ff);
+  background:color-mix(in srgb,var(--themes-accent,#8ea1ff) 12%,transparent)}
+.option-row.ext-num-edit > span.right{visibility:hidden}
+.option-row.ext-num-edit{position:relative}
+.option-row > input.ext-num-input{all:unset;position:absolute;left:auto;bottom:auto;margin:0;box-sizing:border-box;padding:0 6px;text-align:right;
+  border-radius:6px;font:inherit;color:#fff;background:rgba(0,0,0,.6);border:1px solid var(--themes-accent,#8ea1ff);z-index:2}
 .ext-section .ext-switch{all:unset;position:relative;flex:none;width:36px;height:20px;box-sizing:border-box;border-radius:10px;cursor:pointer;
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);transition:background .15s,border-color .15s}
 .ext-section .ext-switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -354,6 +362,71 @@ html.ext-font-dancing body{letter-spacing:.01em}
     r.appendChild(sw);
     return r;
   }
+  document.addEventListener('click', e => {
+    const span = e.target && e.target.closest && e.target.closest('.option-row > span.right');
+    const row = span && span.parentElement;
+    const slider = row && row.querySelector(':scope > input[type=range]');
+    if (!slider || row.classList.contains('ext-num-edit'))
+      return;
+    const shown = parseFloat(span.textContent.replace(',', '.'));
+    const raw = parseFloat(slider.value);
+    let factor = 1;
+    if (isFinite(shown) && isFinite(raw) && raw !== 0)
+      factor = shown / raw;
+    else if (/%/.test(span.textContent) && parseFloat(slider.max) <= 10)
+      factor = 100;
+    if (!isFinite(factor) || factor === 0)
+      factor = 1;
+    const box = document.createElement('input');
+    box.className = 'ext-num-input';
+    box.type = 'text';
+    box.inputMode = 'decimal';
+    box.value = isFinite(shown) ? String(shown) : '';
+    const sr = span.getBoundingClientRect();
+    row.classList.add('ext-num-edit');
+    const rr = row.getBoundingClientRect();
+    box.style.top = sr.top - rr.top + 'px';
+    box.style.right = rr.right - sr.right + 'px';
+    box.style.height = sr.height + 'px';
+    box.style.width = Math.max(64, sr.width + 16) + 'px';
+    row.appendChild(box);
+    box.focus({ preventScroll: true });
+    box.select();
+    let done = false;
+    const finish = apply => {
+      if (done)
+        return;
+      done = true;
+      const n = parseFloat(box.value.replace(',', '.'));
+      box.remove();
+      row.classList.remove('ext-num-edit');
+      if (!apply || !isFinite(n))
+        return;
+      let v = n / factor;
+      if (parseFloat(slider.min) >= 0 && v < 0)
+        v = 0;
+      v = Math.round(v * 1000000) / 1000000;
+      if (v < parseFloat(slider.min))
+        slider.min = String(v);
+      if (v > parseFloat(slider.max))
+        slider.max = String(v);
+      slider.step = 'any';
+      slider.value = String(v);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    box.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter')
+        finish(true);
+      else if (ev.key === 'Escape')
+        finish(false);
+    });
+    box.addEventListener('keyup', ev => ev.stopPropagation());
+    box.addEventListener('blur', () => finish(true));
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   document.addEventListener('keydown', e => {
     if (capturing) {
       e.preventDefault();
