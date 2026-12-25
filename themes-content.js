@@ -273,7 +273,6 @@ html.ext-font-dancing body{letter-spacing:.01em}
       hudRow(refRow)
     ]), extSub('game', 'Gameplay', [
       switchRow(refRow, 'Auto Break Ice ', 'extAutoIce', 'When you get frozen for standing still, breaks the ice at once instead of 8 presses of Space'),
-      switchRow(refRow, 'XP farm ', 'extXpFarm', 'Stays in one place, holds macro feed and presses split 64 twice a second until you turn it off'),
       ...ejectRow(refRow)
     ]));
   }
