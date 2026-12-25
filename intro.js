@@ -8,8 +8,11 @@
   const root = document.documentElement;
   if (!top || !root || document.getElementById('ext-intro'))
     return;
-  const active = navigator.userActivation && navigator.userActivation.hasBeenActive;
-  if (document.querySelector('#overlay .fade-box') || document.readyState !== 'loading' && active)
+  const active = !!navigator.userActivation && navigator.userActivation.hasBeenActive;
+  const menu = document.getElementById('overlay'), built = !!document.querySelector('#overlay .fade-box');
+  if (built && getComputedStyle(menu).display === 'none')
+    return;
+  if (active && (built || document.readyState !== 'loading'))
     return;
   let off = false;
   try {
@@ -580,7 +583,7 @@
     }));
     return c;
   }
-  const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\nfloat P(float a,float b){return b==2.0?a*a:pow(max(a,0.0),b);}\n';
+  const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\nfloat P(float a,float b){return b==2.0?a*a:pow(max(a,0.0),b);}\nfloat SS(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}\n';
   const SCREEN_VS = 'in vec2 in_pos;out vec2 v_uv;void main(){v_uv=in_pos*0.5+0.5;gl_Position=vec4(in_pos,0.0,1.0);}';
   const EYE_FS = `in vec2 v_uv;
 out vec4 fragColor;
@@ -654,9 +657,9 @@ vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) {
     float r = length(dp);
     float ang = atan(dp.y, dp.x);
     float polyD = sdJaggedGlassHole(dp);
-    float outsideCore = smoothstep(pupilR * 0.80, pupilR * 1.04, r);
+    float outsideCore = SS(pupilR * 0.80, pupilR * 1.04, r);
     float maxReach = mix(pupilR * 1.15, 1.05, grow);
-    float reachMask = smoothstep(maxReach + 0.06, maxReach - 0.08, r) * outsideCore;
+    float reachMask = SS(maxReach + 0.06, maxReach - 0.08, r) * outsideCore;
     float darkLine = 0.0;
     float brightEdge = 0.0;
     float rayAngles[14] = float[14](
@@ -672,18 +675,18 @@ vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) {
         float rayStart = mix(0.36, 0.0, isPrimary) + hash21(vec2(fi, 4.7)) * 0.10;
         float localGrow = clamp((grow - rayStart) / max(0.24, 0.55 - rayStart * 0.4), 0.0, 1.0);
         if (localGrow <= 0.001) continue;
-        float kink = (noise(vec2(floor(r * 7.5), fi * 9.1)) - 0.5) * 0.085 * smoothstep(pupilR, 0.58, r);
+        float kink = (noise(vec2(floor(r * 7.5), fi * 9.1)) - 0.5) * 0.085 * SS(pupilR, 0.58, r);
         float dAng = atan(sin(ang - (a0 + kink)), cos(ang - (a0 + kink)));
         float signedArc = dAng * max(r, 0.09);
         float maxRayLen = mix(0.48, 0.98, hash21(vec2(fi, 11.7)));
         float curTipR = mix(pupilR * 0.95, maxRayLen, localGrow);
-        float rMask = smoothstep(curTipR + 0.025, curTipR - 0.020, r);
-        float tipActive = smoothstep(0.02, 0.15, localGrow) * (1.0 - smoothstep(0.88, 1.0, localGrow));
-        float tipSpark = exp(-P((r - curTipR) / 0.045, 2.0)) * smoothstep(0.014, 0.002, abs(signedArc)) * tipActive;
-        float wDark = mix(0.0068, 0.0028, smoothstep(0.16, 0.72, r));
-        float wSpec = mix(0.0055, 0.0020, smoothstep(0.16, 0.72, r));
-        float dDark = smoothstep(wDark, wDark * 0.12, abs(signedArc));
-        float dSpec = smoothstep(wSpec, wSpec * 0.10, abs(signedArc - wDark * 0.95));
+        float rMask = SS(curTipR + 0.025, curTipR - 0.020, r);
+        float tipActive = SS(0.02, 0.15, localGrow) * (1.0 - SS(0.88, 1.0, localGrow));
+        float tipSpark = exp(-P((r - curTipR) / 0.045, 2.0)) * SS(0.014, 0.002, abs(signedArc)) * tipActive;
+        float wDark = mix(0.0068, 0.0028, SS(0.16, 0.72, r));
+        float wSpec = mix(0.0055, 0.0020, SS(0.16, 0.72, r));
+        float dDark = SS(wDark, wDark * 0.12, abs(signedArc));
+        float dSpec = SS(wSpec, wSpec * 0.10, abs(signedArc - wDark * 0.95));
         darkLine = max(darkLine, dDark * rMask);
         brightEdge = max(brightEdge, max(dSpec * rMask, tipSpark * 1.45));
         if (hash21(vec2(fi, 53.2)) > 0.35) {
@@ -693,9 +696,9 @@ vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) {
                 float forkA = a0 + kink + forkSide * (r - forkR) * 1.45;
                 float fArc = abs(atan(sin(ang - forkA), cos(ang - forkA))) * r;
                 float fTip = min(curTipR * 0.92, maxRayLen * 0.85);
-                float fMask = smoothstep(fTip + 0.02, fTip - 0.02, r) * smoothstep(forkR, forkR + 0.03, r);
-                darkLine = max(darkLine, smoothstep(0.0042, 0.0008, fArc) * fMask * 0.90);
-                brightEdge = max(brightEdge, smoothstep(0.0038, 0.0008, abs(fArc - 0.0038)) * fMask * 0.90);
+                float fMask = SS(fTip + 0.02, fTip - 0.02, r) * SS(forkR, forkR + 0.03, r);
+                darkLine = max(darkLine, SS(0.0042, 0.0008, fArc) * fMask * 0.90);
+                brightEdge = max(brightEdge, SS(0.0038, 0.0008, abs(fArc - 0.0038)) * fMask * 0.90);
             }
         }
     }
@@ -708,14 +711,14 @@ vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) {
         float hasCross = step(0.24, hash21(vec2(sectorIdx, 61.0 + fk * 13.0)));
         float tiltOff = (hash21(vec2(sectorIdx, 97.0 + fk * 5.0)) - 0.5) * 0.032 * sin(ang * 3.0);
         float dRing = (r - (ringR + tiltOff));
-        float cGrow = smoothstep(0.42 + fk * 0.11, 0.56 + fk * 0.11, grow);
-        darkLine = max(darkLine, smoothstep(0.0052, 0.0010, abs(dRing)) * hasCross * cGrow * 0.95);
-        brightEdge = max(brightEdge, smoothstep(0.0045, 0.0008, abs(dRing - 0.0042)) * hasCross * cGrow * 0.95);
+        float cGrow = SS(0.42 + fk * 0.11, 0.56 + fk * 0.11, grow);
+        darkLine = max(darkLine, SS(0.0052, 0.0010, abs(dRing)) * hasCross * cGrow * 0.95);
+        brightEdge = max(brightEdge, SS(0.0045, 0.0008, abs(dRing - 0.0042)) * hasCross * cGrow * 0.95);
     }
-    float cavityGrow = smoothstep(0.76, 0.96, grow);
-    darkLine = max(darkLine, smoothstep(0.0078, 0.0012, abs(polyD)) * cavityGrow * 0.98);
-    brightEdge = max(brightEdge, smoothstep(0.0068, 0.0010, abs(polyD - 0.006)) * cavityGrow * 1.25);
-    float plateShift = smoothstep(0.45, 0.98, grow);
+    float cavityGrow = SS(0.76, 0.96, grow);
+    darkLine = max(darkLine, SS(0.0078, 0.0012, abs(polyD)) * cavityGrow * 0.98);
+    brightEdge = max(brightEdge, SS(0.0068, 0.0010, abs(polyD - 0.006)) * cavityGrow * 1.25);
+    float plateShift = SS(0.45, 0.98, grow);
     float shardId = hash21(vec2(sectorIdx + ringBand * 17.0, 109.3));
     float facetTilt = (shardId - 0.5) * 0.58 * plateShift * reachMask;
     float refractOff = (hash21(vec2(sectorIdx + ringBand * 23.0, 149.7)) - 0.5) * 0.044 * plateShift * reachMask;
@@ -750,13 +753,13 @@ void main() {
     vec2 dp = dpBase + vec2(frac.w, -frac.w * 0.72);
     float rad = length(dp);
     float ang = atan(dp.y, dp.x);
-    float warpZone = smoothstep(irisOuter, 0.06, rad);
+    float warpZone = SS(irisOuter, 0.06, rad);
     float radWarped = (rad < irisOuter)
         ? rad * (1.0 + warpZone * (1.0 / max(0.42, u_pupil_scale) - 1.0) * 0.54)
         : rad;
     float veinStrength = 0.55 + 0.45 * u_panic;
-    float veins = P(abs(sin(ang * 13.0 + fbm(dp * 6.5) * 4.2)), 9.0) * smoothstep(irisOuter + 0.015, irisOuter + 0.22, rad);
-    float veins2 = P(abs(cos(ang * 23.0 - fbm(dp * 10.0) * 3.5)), 11.0) * smoothstep(irisOuter + 0.08, irisOuter + 0.32, rad);
+    float veins = P(abs(sin(ang * 13.0 + fbm(dp * 6.5) * 4.2)), 9.0) * SS(irisOuter + 0.015, irisOuter + 0.22, rad);
+    float veins2 = P(abs(cos(ang * 23.0 - fbm(dp * 10.0) * 3.5)), 11.0) * SS(irisOuter + 0.08, irisOuter + 0.32, rad);
     float scleraShade = clamp(0.98 - (rad - irisOuter) * 0.48 - 0.18 * (1.0 - nz), 0.34, 1.0);
     vec3 scleraCol = vec3(0.95, 0.93, 1.00) * scleraShade;
     scleraCol = mix(scleraCol, vec3(0.88, 0.12, 0.26), clamp((veins * 0.68 + veins2 * 0.45) * veinStrength, 0.0, 0.85));
@@ -767,23 +770,23 @@ void main() {
     float fibersHi = fbm(dirU * 14.0 - vec2(rNorm * 5.0, warpF * 3.2));
     float fineStreaks = noise(vec2(ang * 24.0 + warpF * 4.5, rNorm * 6.5));
     float collarette = exp(-P((rNorm - (0.52 + 0.08 * (warpF - 0.5))) / 0.14, 2.0));
-    float crypts = smoothstep(0.42, 0.78, fbm(dirU * 4.2 * (0.8 + rNorm * 1.8) + vec2(5.2, 2.1)));
-    float lowerGlow = smoothstep(0.35, -0.30, dp.y) * 0.20;
+    float crypts = SS(0.42, 0.78, fbm(dirU * 4.2 * (0.8 + rNorm * 1.8) + vec2(5.2, 2.1)));
+    float lowerGlow = SS(0.35, -0.30, dp.y) * 0.20;
     float stroma = clamp(0.18 + 0.44 * fibersLo + 0.22 * fibersHi + 0.16 * fineStreaks + 0.24 * collarette + lowerGlow - 0.28 * crypts, 0.0, 1.0);
     stroma = clamp(stroma + facetTilt * 0.48, 0.04, 1.0);
     vec3 cDark   = vec3(0.14, 0.06, 0.28);
     vec3 cViolet = vec3(0.54, 0.34, 0.86);
     vec3 cSilver = vec3(0.84, 0.81, 0.96);
     vec3 cIce    = vec3(0.96, 0.94, 1.04);
-    vec3 irisCol = mix(cDark, cViolet, smoothstep(0.10, 0.48, stroma));
-    irisCol = mix(irisCol, cSilver, smoothstep(0.44, 0.78, stroma));
-    irisCol = mix(irisCol, cIce, smoothstep(0.76, 0.96, stroma));
+    vec3 irisCol = mix(cDark, cViolet, SS(0.10, 0.48, stroma));
+    irisCol = mix(irisCol, cSilver, SS(0.44, 0.78, stroma));
+    irisCol = mix(irisCol, cIce, SS(0.76, 0.96, stroma));
     float innerFire = exp(-P((rNorm - 0.44) / 0.15, 2.0)) * (0.20 + 0.30 * u_panic + 0.38 * u_crack_grow) * fibersLo;
     irisCol = mix(irisCol, vec3(0.92, 0.14, 0.30), clamp(innerFire * 1.15, 0.0, 0.72));
-    float limbalMask = smoothstep(0.036, 0.011, abs(rad - irisOuter));
+    float limbalMask = SS(0.036, 0.011, abs(rad - irisOuter));
     float pupEdge = pupilR + (fibersLo - 0.5) * 0.009;
-    float pupilMask = smoothstep(pupEdge + 0.009, pupEdge - 0.007, rad);
-    float irisMask = smoothstep(irisOuter + 0.008, irisOuter - 0.008, rad);
+    float pupilMask = SS(pupEdge + 0.009, pupEdge - 0.007, rad);
+    float irisMask = SS(irisOuter + 0.008, irisOuter - 0.008, rad);
     vec3 eyeCol = mix(scleraCol, irisCol, irisMask);
     eyeCol *= (1.0 + facetTilt * 0.38 * (1.0 - irisMask));
     eyeCol = mix(eyeCol, vec3(0.015, 0.006, 0.030), limbalMask * 0.96);
@@ -807,41 +810,41 @@ void main() {
     float lowerY = mix(lidMeetY, openLowerTarget, min(u_lid_open, 1.0)) + 2.35 * shutterBoost;
     float dUpper = tiltY - upperY;
     float dLower = lowerY - tiltY;
-    float insideX = mix(smoothstep(1.47, 1.40, abs(tiltX)), 1.0, clamp(shutterBoost * 2.5, 0.0, 1.0));
-    float insideLids = smoothstep(-0.014, 0.018, dUpper) * smoothstep(-0.014, 0.018, dLower) * insideX;
-    insideLids *= smoothstep(0.022, 0.070, u_lid_open);
-    float lidShadow = smoothstep(0.0, 0.14, dUpper) * smoothstep(0.0, 0.06, dLower);
+    float insideX = mix(SS(1.47, 1.40, abs(tiltX)), 1.0, clamp(shutterBoost * 2.5, 0.0, 1.0));
+    float insideLids = SS(-0.014, 0.018, dUpper) * SS(-0.014, 0.018, dLower) * insideX;
+    insideLids *= SS(0.022, 0.070, u_lid_open);
+    float lidShadow = SS(0.0, 0.14, dUpper) * SS(0.0, 0.06, dLower);
     eyeCol *= (0.28 + 0.72 * lidShadow);
     float skinStretchY = tiltY + (0.76 - u_lid_open) * 0.16 * sign(tiltY - lidMeetY) * insideX;
     float skGrain = fbm(vec2(tiltX * 2.8, skinStretchY * 3.2) + vec2(1.4, 2.7));
     float skPores = noise(vec2(tiltX * 16.0, skinStretchY * 18.0));
     float upperFoldY = upperY - (0.20 + 0.14 * (1.0 - u_lid_open)) * arch - 0.06;
-    float upperLidSkin = smoothstep(upperFoldY - 0.05, upperFoldY + 0.16, tiltY) * step(tiltY, upperY + 0.04) * insideX;
+    float upperLidSkin = SS(upperFoldY - 0.05, upperFoldY + 0.16, tiltY) * step(tiltY, upperY + 0.04) * insideX;
     float palpebralCrease = exp(-P((tiltY - upperFoldY) / 0.055, 2.0)) * insideX;
     float panicBrowLift = -0.14 * u_panic * exp(-P((tiltX + 0.75) / 0.65, 2.0)) + 0.12 * u_squeeze;
     float browCurveY = -0.96 - 0.24 * cos(clamp(tiltX * 1.15, -1.5, 1.5)) + panicBrowLift;
-    float browBoneLight = exp(-P((tiltY - (browCurveY + 0.22)) / 0.22, 2.0)) * smoothstep(1.85, 0.10, abs(tiltX));
-    float browHairBand = exp(-P((tiltY - browCurveY) / 0.13, 2.0)) * smoothstep(1.55, 0.20, abs(tiltX));
-    float browHairs = smoothstep(0.30, 0.75, fbm(vec2(tiltX * 12.0 + tiltY * 5.0, tiltY * 26.0)));
+    float browBoneLight = exp(-P((tiltY - (browCurveY + 0.22)) / 0.22, 2.0)) * SS(1.85, 0.10, abs(tiltX));
+    float browHairBand = exp(-P((tiltY - browCurveY) / 0.13, 2.0)) * SS(1.55, 0.20, abs(tiltX));
+    float browHairs = SS(0.30, 0.75, fbm(vec2(tiltX * 12.0 + tiltY * 5.0, tiltY * 26.0)));
     float browDark = browHairBand * (0.55 + 0.45 * browHairs);
     float glabellaZone = exp(-P((tiltX + 0.95) / 0.55, 2.0)) * exp(-P((tiltY - (browCurveY - 0.15)) / 0.45, 2.0));
     float glabellaWaves = P(0.5 + 0.5 * sin((tiltX * 13.0 - tiltY * 4.5) + u_squeeze * 2.2), 2.5);
     float panicFurrow = glabellaZone * glabellaWaves * (0.28 + 0.72 * max(u_panic, u_squeeze));
     float cheekPush = -0.14 * u_squeeze;
-    float cheekDome = exp(-P((tiltY - (lowerY + 0.44 + cheekPush)) / 0.48, 2.0)) * smoothstep(1.90, 0.0, abs(tiltX - 0.10));
+    float cheekDome = exp(-P((tiltY - (lowerY + 0.44 + cheekPush)) / 0.48, 2.0)) * SS(1.90, 0.0, abs(tiltX - 0.10));
     float dyLower = tiltY - lowerY;
-    float underEyeZone = smoothstep(0.02, 0.14, dyLower) * smoothstep(0.68, 0.18, dyLower) * smoothstep(1.50, 0.20, abs(tiltX));
+    float underEyeZone = SS(0.02, 0.14, dyLower) * SS(0.68, 0.18, dyLower) * SS(1.50, 0.20, abs(tiltX));
     float wrinkleFreq = 22.0 + 10.0 * u_squeeze;
     float underWrinkles = P(0.5 + 0.5 * cos((dyLower - 0.08 * arch + cheekPush * 0.5) * wrinkleFreq), 3.0) * underEyeZone;
     float underWrinkleDepth = underWrinkles * (0.38 + 0.62 * max(u_panic * 0.75, u_squeeze));
     vec2 cfP = vec2(tiltX - 1.38, tiltY - lidMeetY * 0.5);
     float cfR = length(cfP);
     float cfAng = atan(cfP.y, cfP.x);
-    float cfZone = smoothstep(0.05, 0.22, cfR) * smoothstep(0.75, 0.25, cfR) * smoothstep(-0.9, 0.2, cos(cfAng));
+    float cfZone = SS(0.05, 0.22, cfR) * SS(0.75, 0.25, cfR) * SS(-0.9, 0.2, cos(cfAng));
     float cfLines = P(0.5 + 0.5 * cos(cfAng * 9.0 + cfR * 3.5), 3.2) * cfZone * (0.30 + 0.70 * max(u_panic * 0.65, u_squeeze));
     float noseBridge = exp(-P((tiltX + 1.32) / 0.34, 2.0)) * exp(-P((tiltY - 0.22) / 0.85, 2.0)) * 0.62;
-    float closedAmt = smoothstep(0.32, 0.01, u_lid_open);
-    float closedDome = exp(-P((tiltY - (lidMeetY - 0.30 * arch)) / 0.36, 2.0)) * smoothstep(1.52, 0.15, abs(tiltX)) * closedAmt * 0.62;
+    float closedAmt = SS(0.32, 0.01, u_lid_open);
+    float closedDome = exp(-P((tiltY - (lidMeetY - 0.30 * arch)) / 0.36, 2.0)) * SS(1.52, 0.15, abs(tiltX)) * closedAmt * 0.62;
     float closedSeam = exp(-P((tiltY - lidMeetY) / 0.075, 2.0)) * insideX * closedAmt;
     float upperSkinWeight = (0.48 + 0.12 * u_lid_open) * (1.0 - 0.55 * closedAmt);
     float faceLit = (
@@ -858,32 +861,32 @@ void main() {
     faceLit *= (1.0 - 0.78 * panicFurrow);
     faceLit *= (1.0 - 0.96 * closedSeam);
     float wrinkleRim = (underWrinkleDepth * 0.34 + cfLines * 0.32 + panicFurrow * 0.28);
-    float fWhite = smoothstep(0.54, 0.80, faceLit + wrinkleRim);
-    float fViolet = smoothstep(0.15, 0.56, faceLit) * (1.0 - fWhite * 0.52);
+    float fWhite = SS(0.54, 0.80, faceLit + wrinkleRim);
+    float fViolet = SS(0.15, 0.56, faceLit) * (1.0 - fWhite * 0.52);
     vec3 skinCol = vec3(0.006, 0.003, 0.012)
                  + vec3(0.46, 0.28, 0.70) * fViolet * 0.82
                  + vec3(0.86, 0.82, 0.95) * fWhite * 0.86;
     skinCol += vec3(0.32, 0.04, 0.10) * u_panic * (underEyeZone + cfZone) * fViolet;
-    float openLashFade = smoothstep(0.04, 0.30, u_lid_open);
+    float openLashFade = SS(0.04, 0.30, u_lid_open);
     float lashUWave = sin(tiltX * 26.0 + fbm(vec2(tiltX * 5.5, tiltY * 5.5)) * 4.8);
     float lashUMask = step(tiltY, upperY + 0.03) * step(upperY - 0.38, tiltY) * insideX
-                    * smoothstep(0.28 + (upperY - tiltY) * 1.75, 0.54 + (upperY - tiltY) * 1.75, lashUWave) * openLashFade;
+                    * SS(0.28 + (upperY - tiltY) * 1.75, 0.54 + (upperY - tiltY) * 1.75, lashUWave) * openLashFade;
     float lashLWave = sin(tiltX * 22.0 + fbm(vec2(tiltX * 5.0, tiltY * 5.0 + 3.0)) * 4.2);
     float lashLMask = step(lowerY - 0.02, tiltY) * step(tiltY, lowerY + 0.24) * insideX
-                    * smoothstep(0.40 + (tiltY - lowerY) * 2.1, 0.65 + (tiltY - lowerY) * 2.1, lashLWave) * openLashFade;
-    float lidRim = (smoothstep(0.048, 0.016, abs(tiltY - upperY)) + smoothstep(0.034, 0.012, abs(tiltY - lowerY))) * insideX;
+                    * SS(0.40 + (tiltY - lowerY) * 2.1, 0.65 + (tiltY - lowerY) * 2.1, lashLWave) * openLashFade;
+    float lidRim = (SS(0.048, 0.016, abs(tiltY - upperY)) + SS(0.034, 0.012, abs(tiltY - lowerY))) * insideX;
     float inkBlack = clamp(lashUMask + lashLMask + lidRim + closedSeam * 0.96, 0.0, 1.0);
     vec3 outCol = mix(skinCol, eyeCol, insideLids);
     outCol = mix(outCol, vec3(0.004, 0.002, 0.008), inkBlack * 0.96);
     float polyD = sdJaggedGlassHole(dpBase / max(0.001, mix(0.001, 1.16, u_shattered)));
-    float portalSolid = (u_shattered < 0.01) ? 1.0 : smoothstep(-0.004, 0.005, polyD);
+    float portalSolid = (u_shattered < 0.01) ? 1.0 : SS(-0.004, 0.005, polyD);
     portalSolid = mix(1.0, portalSolid, insideLids);
     if (u_shutter_mode > 0.5) {
         portalSolid = 1.0 - insideLids;
     }
-    float holeRim = (u_shattered < 0.01) ? 0.0 : smoothstep(0.014, 0.002, abs(polyD)) * insideLids * u_shattered;
+    float holeRim = (u_shattered < 0.01) ? 0.0 : SS(0.014, 0.002, abs(polyD)) * insideLids * u_shattered;
     outCol += vec3(1.38, 0.94, 1.15) * holeRim * 0.85;
-    float frameVig = smoothstep(2.45, 1.15, abs(ay));
+    float frameVig = SS(2.45, 1.15, abs(ay));
     outCol *= frameVig;
     fragColor = vec4(outCol, portalSolid);
 }`;
@@ -960,11 +963,11 @@ void main() {
     float lowerY = mix(lidMeetY, openLowerTarget, min(u_lid_open, 1.0)) + 2.35 * shutterBoost;
     float dUpper = tiltY - upperY;
     float dLower = lowerY - tiltY;
-    float insideX = mix(smoothstep(1.47, 1.40, abs(tiltX)), 1.0, clamp(shutterBoost * 2.5, 0.0, 1.0));
-    float insideLids = smoothstep(-0.014, 0.018, dUpper) * smoothstep(-0.014, 0.018, dLower) * insideX;
-    insideLids *= smoothstep(0.022, 0.070, u_lid_open);
+    float insideX = mix(SS(1.47, 1.40, abs(tiltX)), 1.0, clamp(shutterBoost * 2.5, 0.0, 1.0));
+    float insideLids = SS(-0.014, 0.018, dUpper) * SS(-0.014, 0.018, dLower) * insideX;
+    insideLids *= SS(0.022, 0.070, u_lid_open);
     float polyD = sdJaggedGlassHole(dpBase / max(0.001, mix(0.001, 1.16, u_shattered)));
-    float portalSolid = (u_shattered < 0.01) ? 1.0 : smoothstep(-0.004, 0.005, polyD);
+    float portalSolid = (u_shattered < 0.01) ? 1.0 : SS(-0.004, 0.005, polyD);
     portalSolid = mix(1.0, portalSolid, insideLids);
     fragColor = vec4(portalSolid);
 }`;
@@ -994,7 +997,7 @@ float sampleGlyph(float colIdx, float rowIdx, vec2 cellUV) {
     uv.x = (colIdx + clamp(cellUV.x, 0.03, 0.97)) / 32.0;
     uv.y = (rowIdx + clamp(cellUV.y, 0.03, 0.97)) / 2.0;
     float raw = textureLod(u_atlas_tex, uv, u_lod).r;
-    return smoothstep(0.22, 0.58, raw);
+    return SS(0.22, 0.58, raw);
 }
 void main() {
     vec2 grid = vec2(u_cols, u_rows);
@@ -1019,7 +1022,7 @@ void main() {
         float frontV = startV - dropDist;
         float dy = max(0.0, startV - oUV.y);
         float curve = -0.028 * P(clamp(dy / 0.36, 0.0, 1.0), 1.35)
-                    + sin(dy * 24.0) * 0.012 * smoothstep(0.0, 0.10, dy);
+                    + sin(dy * 24.0) * 0.012 * SS(0.0, 0.10, dy);
         float dx = abs(oUV.x - (0.448 + curve));
         float along = clamp(dy / max(dropDist, 0.001), 0.0, 1.0);
         float pool = exp(-P(dy / 0.038, 2.0)) * 0.036;
@@ -1027,9 +1030,9 @@ void main() {
         float localW = 0.014 * (0.55 + 0.45 * (1.0 - along)) + pool + bead;
         float colJit = (hash21(vec2(cellIdx.x, 13.0)) - 0.5) * 0.013;
         float inVert = step(frontV + colJit, oUV.y) * step(oUV.y, startV + 0.022);
-        float inHorz = smoothstep(localW + 0.007, localW * 0.20, dx);
+        float inHorz = SS(localW + 0.007, localW * 0.20, dx);
         tearMask = inVert * inHorz;
-        tearHead = smoothstep(0.026, 0.003, abs(oUV.y - (frontV + colJit))) * inHorz * step(0.01, u_tear_t);
+        tearHead = SS(0.026, 0.003, abs(oUV.y - (frontV + colJit))) * inHorz * step(0.01, u_tear_t);
         float age = max(0.0, (oUV.y - frontV) / 0.165);
         crumbleShift = tearMask * min(0.055, age * 0.012 * hash21(cellIdx + 11.0));
     }
@@ -1073,10 +1076,10 @@ void main() {
     }
     float gAlpha = sampleGlyph(gIdx, rowBank, cellUV) * vis;
     float lum = max(max(rgb.r, rgb.g), rgb.b);
-    vec3 crispCol = mix(rgb, vec3(lum * 1.04, lum * 1.01, lum * 1.10), smoothstep(0.55, 1.05, lum) * 0.28);
+    vec3 crispCol = mix(rgb, vec3(lum * 1.04, lum * 1.01, lum * 1.10), SS(0.55, 1.05, lum) * 0.28);
     vec3 col = vec3(0.004, 0.003, 0.008) + crispCol * gAlpha * (1.08 + 0.14 * u_sub);
     col = mix(vec3(0.002, 0.001, 0.005), col, fineSolid);
-    float holeEdge = smoothstep(0.18, 0.50, fineSolid) * smoothstep(0.82, 0.50, fineSolid);
+    float holeEdge = SS(0.18, 0.50, fineSolid) * SS(0.82, 0.50, fineSolid);
     col += vec3(1.25, 1.15, 1.40) * holeEdge * u_shattered * 0.72;
     fragColor = vec4(col, fineSolid);
 }`;
@@ -1105,18 +1108,18 @@ void main() {
         texture(u_ascii_tex, v_uv + vec2(-px.x * 18.0, -px.y * 18.0)).a
     ) * 0.25;
     float aAvg = aNear * 0.55 + aFar * 0.45;
-    float innerShadow = (1.0 - tex.a) * smoothstep(0.02, 0.65, aAvg) * u_shattered;
-    float edgeSoft = smoothstep(0.18, 0.96, tex.a * aNear + tex.a * 0.45);
-    float nearFade = smoothstep(0.18, 0.95, v_depth);
-    float isRim = smoothstep(0.10, 0.88, tex.a) * smoothstep(0.98, 0.22, aAvg) * u_shattered;
+    float innerShadow = (1.0 - tex.a) * SS(0.02, 0.65, aAvg) * u_shattered;
+    float edgeSoft = SS(0.18, 0.96, tex.a * aNear + tex.a * 0.45);
+    float nearFade = SS(0.18, 0.95, v_depth);
+    float isRim = SS(0.10, 0.88, tex.a) * SS(0.98, 0.22, aAvg) * u_shattered;
     vec3 col = tex.rgb;
     col = mix(col, col * vec3(0.32, 0.20, 0.52), isRim * 0.82);
     float outAlpha = max(edgeSoft, innerShadow * 0.78) * u_plane_alpha * nearFade;
     if (u_end_oval_mask > 0.005) {
         vec2 c = (v_uv - 0.5) * vec2(2.15, 3.65);
-        float oval = smoothstep(1.18, 0.42, length(c));
+        float oval = SS(1.18, 0.42, length(c));
         float lum = max(max(col.r, col.g), col.b);
-        float glyphVis = smoothstep(0.025, 0.14, lum);
+        float glyphVis = SS(0.025, 0.14, lum);
         float organicMask = clamp(oval * (0.28 + 0.72 * glyphVis) + glyphVis * oval * 0.5, 0.0, 1.0);
         outAlpha *= mix(1.0, organicMask, u_end_oval_mask);
     }
@@ -1154,7 +1157,7 @@ void main() {
     mat3 R = axisAngleMat(normalize(in_rot_axis), rotAng);
     vec3 pRot = R * in_local;
     vec3 nRot = R * in_normal;
-    float floatBob = sin(u_shatter_t * 1.8 + in_meta.w * 25.0) * 0.040 * smoothstep(0.25, 1.2, dt);
+    float floatBob = sin(u_shatter_t * 1.8 + in_meta.w * 25.0) * 0.040 * SS(0.25, 1.2, dt);
     vec3 wpos = in_center + in_vel * burstDisp * 0.72 + vec3(0.0, floatBob, 0.0) + pRot;
     v_uv = in_uv / u_plane + 0.5;
     v_nrm = normalize(nRot);
@@ -1187,8 +1190,8 @@ void main() {
     float spec3 = P(max(dot(reflect(-L3, N), V), 0.0), 14.0);
     float ndotv = abs(dot(N, V));
     float fres = P(1.0 - ndotv, 3.0);
-    float bevel = smoothstep(0.905, 0.992, v_edge);
-    float hairline = smoothstep(0.962, 1.0, v_edge);
+    float bevel = SS(0.905, 0.992, v_edge);
+    float hairline = SS(0.962, 1.0, v_edge);
     vec3 glassTint = vec3(0.06, 0.04, 0.12) * (0.45 + 0.55 * fres);
     vec3 specCol = vec3(1.18, 1.16, 1.32) * (spec1 * 1.25 + spec3 * 0.22 + fres * 0.52)
                  + vec3(1.15, 0.18, 0.32) * (spec2 * 0.55);
@@ -1198,7 +1201,7 @@ void main() {
     bevelCol = mix(bevelCol, vec3(1.35, 0.24, 0.40), spec2 * 0.48);
     col = mix(col, bevelCol * bevelLight * (1.0 + 0.15 * u_sub), bevel * 0.72);
     col += vec3(1.25, 1.22, 1.40) * hairline * (0.25 + 0.75 * bevelLight);
-    float nearFade = smoothstep(0.18, 0.60, v_depth);
+    float nearFade = SS(0.18, 0.60, v_depth);
     fragColor = vec4(col, u_shard_alpha * nearFade * 0.94);
 }`;
   const BURST_VS = `in vec3 in_orig;
@@ -1230,21 +1233,21 @@ void main() {
         float disp = (1.0 - exp(-3.1 * dt)) / 3.1 + 0.090 * dt;
         float drift = sin(u_shatter_t * 1.9 + phase * 31.0) * 0.045;
         wpos = in_orig + in_vel * disp * 0.72 + vec3(drift, cos(u_shatter_t * 1.5 + phase * 19.0) * 0.035, 0.0);
-        alpha = smoothstep(0.0, 0.05, dt) * smoothstep(8.0, 4.0, dt);
+        alpha = SS(0.0, 0.05, dt) * SS(8.0, 4.0, dt);
         float glint = 0.72 + 0.52 * sin(u_shatter_t * 9.0 + phase * 55.0);
         v_col = in_col * glint * (1.0 + 0.25 * u_sub);
     } else {
         float g = -0.58;
         float tLoop = mod(dt, 3.0);
         wpos = in_orig + in_vel * tLoop + vec3(sin(tLoop * 5.0 + phase * 20.0) * 0.014, 0.5 * g * tLoop * tLoop, 0.0);
-        alpha = smoothstep(0.0, 0.12, tLoop) * smoothstep(3.0, 2.0, tLoop);
+        alpha = SS(0.0, 0.12, tLoop) * SS(3.0, 2.0, tLoop);
         v_col = in_col * (1.06 + 0.26 * u_sub);
     }
     vec4 clip = u_mvp * vec4(wpos, 1.0);
     gl_Position = clip;
     float dist = max(clip.w, 0.15);
     gl_PointSize = clamp(sz * (2.4 / dist), 1.3, 10.0) * u_ss;
-    v_alpha = alpha * smoothstep(0.18, 0.55, dist);
+    v_alpha = alpha * SS(0.18, 0.55, dist);
 }`;
   const BURST_FS = `in vec3 v_col;
 in float v_alpha;
@@ -1261,7 +1264,7 @@ uniform sampler2D u_tex;
 void main() {
     vec3 col = texture(u_tex, v_uv).rgb;
     float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    fragColor = vec4(col * smoothstep(0.76, 1.38, lum), 1.0);
+    fragColor = vec4(col * SS(0.76, 1.38, lum), 1.0);
 }`;
   const BLUR_FS = `in vec2 v_uv;
 out vec4 fragColor;
@@ -1372,7 +1375,7 @@ void main() {
     }
     if (u_ascii_bridge > 0.01) {
         vec2 gCell = fract(uv * u_grid);
-        float gridLine = smoothstep(0.06, 0.16, gCell.x) * smoothstep(0.06, 0.16, gCell.y);
+        float gridLine = SS(0.06, 0.16, gCell.x) * SS(0.06, 0.16, gCell.y);
         col *= mix(1.0, 0.88 + 0.14 * gridLine, u_ascii_bridge * 0.28);
     }
     if (u_edge_glow > 0.01) {
@@ -1382,7 +1385,7 @@ void main() {
         float lD = dot(texture(u_scene, clamp(uv - vec2(0.0, eStep.y), 0.0, 1.0)).rgb, vec3(0.3, 0.5, 0.2));
         float lU = dot(texture(u_scene, clamp(uv + vec2(0.0, eStep.y), 0.0, 1.0)).rgb, vec3(0.3, 0.5, 0.2));
         float edge = length(vec2(lR - lL, lU - lD));
-        float eMask = smoothstep(0.24, 0.78, edge);
+        float eMask = SS(0.24, 0.78, edge);
         vec3 edgeCol = mix(vec3(0.70, 0.56, 1.18), vec3(1.05, 0.28, 0.58), clamp(u_glitch * 0.75, 0.0, 0.65));
         col += edgeCol * eMask * u_edge_glow * 0.14;
     }
@@ -1407,7 +1410,7 @@ void main() {
     }
     float radialBurst = exp(-r2 * 7.2);
     col += vec3(1.28, 0.88, 1.10) * u_flash * radialBurst;
-    float bassVig = 1.0 - smoothstep(0.32, 0.90, r) * (0.24 * u_sub_sustain);
+    float bassVig = 1.0 - SS(0.32, 0.90, r) * (0.24 * u_sub_sustain);
     col *= bassVig;
     col = aces(col * 1.14);
     col = max(col - vec3(0.010), vec3(0.0)) / 0.990;
@@ -1993,6 +1996,7 @@ void main(){
   function tune() {
     const px = new Uint8Array(4);
     const cost = q => {
+      let best = Infinity;
       quality = q;
       layout();
       for (let i = 0;; i++) {
@@ -2000,11 +2004,13 @@ void main(){
         draw(T_DROP + 0.1);
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         if (i)
-          return performance.now() - t0;
+          best = Math.min(best, performance.now() - t0);
+        if (best < 12 || i === 3)
+          return best;
       }
     };
     const low = cost(MIN_Q);
-    if (low > 250)
+    if (low > 400)
       return false;
     if (low < 12) {
       const mid = cost(0.7), k = Math.max(0.01, (mid - low) / (0.49 - MIN_Q * MIN_Q)), base = Math.max(0, low - k * MIN_Q * MIN_Q);
@@ -2058,7 +2064,7 @@ void main(){
       if (document.hidden)
         return;
       waited += 50;
-      if (waited > 8000)
+      if (waited > 15000)
         return finish();
       if (par && !Object.values(Q).every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR)))
         return;
