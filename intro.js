@@ -8,10 +8,29 @@
   const root = document.documentElement;
   if (!top || !root || document.getElementById('ext-intro'))
     return;
+  const active = navigator.userActivation && navigator.userActivation.hasBeenActive;
+  if (document.querySelector('#overlay .fade-box') || document.readyState !== 'loading' && active)
+    return;
+  let off = false;
   try {
-    if (localStorage.getItem('extIntroOff') === '1')
-      return;
+    off = localStorage.getItem('extIntroOff') === '1';
   } catch (_) {
+  }
+  if (off) {
+    const cover = document.createElement('div');
+    cover.id = 'ext-cover';
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;transition:opacity .25s';
+    root.appendChild(cover);
+    let left = 120;
+    const poll = setInterval(() => {
+      if (!root.classList.contains('ext-entered') && --left > 0)
+        return;
+      clearInterval(poll);
+      cover.style.pointerEvents = 'none';
+      cover.style.opacity = 0;
+      setTimeout(() => cover.remove(), 300);
+    }, 50);
+    return;
   }
   const T_CUTOFF = 6, T_CLOSED = 6.85, T_OPEN_START = 7.82, T_OPEN_FULL = 8.46;
   const T_CRACK_1 = 8.54, T_CRACK_2 = 8.68, T_CRACK_3 = 8.85, T_DROP = 9.02;
