@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ext",
-  "version": "5.42.0",
+  "version": "5.43.0",
   "description": "Shows everyone on the Selfeed server with skins and nicknames, who joined or left, and custom animated menu themes.",
   "minimum_chrome_version": "121",
   "browser_specific_settings": {
@@ -44,6 +44,15 @@
         "*://selfeedtest.duckdns.org/*"
       ],
       "js": [
+        "intro.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://selfeedtest.duckdns.org/*"
+      ],
+      "js": [
         "inject.js"
       ],
       "world": "MAIN",
@@ -64,7 +73,6 @@
         "*://selfeedtest.duckdns.org/*"
       ],
       "js": [
-        "intro.js",
         "themes.js",
         "bg.js",
         "cardswap.js",

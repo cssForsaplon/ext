@@ -9,10 +9,8 @@
   if (!top || !root || document.getElementById('ext-intro'))
     return;
   const active = !!navigator.userActivation && navigator.userActivation.hasBeenActive;
-  const menu = document.getElementById('overlay'), built = !!document.querySelector('#overlay .fade-box');
-  if (built && getComputedStyle(menu).display === 'none')
-    return;
-  if (active && (built || document.readyState !== 'loading'))
+  const inMatch = () => active && !!document.querySelector('#overlay .fade-box') && getComputedStyle(document.getElementById('overlay')).display === 'none';
+  if (inMatch())
     return;
   let off = false;
   try {
@@ -46,7 +44,8 @@
   const box = document.createElement('div');
   box.id = 'ext-intro';
   box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;overflow:hidden;cursor:default;user-select:none';
-  const canvas = document.createElement('canvas'), hud = document.createElement('canvas'), btn = document.createElement('button'), css = document.createElement('style');
+  let canvas = document.createElement('canvas');
+  const hud = document.createElement('canvas'), btn = document.createElement('button'), css = document.createElement('style');
   for (const c of [
       canvas,
       hud
@@ -1931,10 +1930,13 @@ void main(){
       depth: false,
       powerPreference: 'high-performance'
     });
-    if (!gl)
+    if (!gl || gl.isContextLost())
       return false;
     half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-    canvas.addEventListener('webglcontextlost', finish);
+    canvas.addEventListener('webglcontextlost', e => {
+      if (e.target === canvas)
+        retry();
+    });
     const S = fs => program(SCREEN_VS, fs, ['in_pos']);
     Q = {
       calm: S(EYE_FS.replace(/vec4 ref1GlassFracture[\s\S]*?\n\}/, 'vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) { return vec4(0.0); }')),
@@ -2002,33 +2004,29 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    if (!tune())
-      return finish();
+    tune();
     time = 0;
     compileLate();
   }
   function tune() {
-    const px = new Uint8Array(4);
+    const px = new Uint8Array(4), from = performance.now();
     let ms = Infinity;
     quality = MIN_Q;
     layout();
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4 && (i < 2 || performance.now() - from < 300); i++) {
       const t0 = performance.now();
       draw(1);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       if (i)
         ms = Math.min(ms, performance.now() - t0);
-      if (i && (ms < 6 || ms > 150))
+      if (ms < 6)
         break;
     }
-    if (ms > 400)
-      return false;
     quality = ms < 3 ? 1.25 : clamp(MIN_Q * Math.sqrt(9 / ms), MIN_Q, 1.25);
     layout();
-    return true;
   }
   const HOLD = 7.6;
-  let last = 0, slow = 0, held = 0, size = '';
+  let last = 0, slow = 0, held = 0, size = '', frames = 0, began = 0;
   function frame(now) {
     if (over)
       return;
@@ -2036,6 +2034,10 @@ void main(){
     try {
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
+      began = began || now;
+      if (active && frames % 15 === 0 && inMatch() || now - began > 8000 && frames < 16)
+        return finish();
+      frames++;
       const sz = innerWidth + 'x' + innerHeight + '@' + devicePixelRatio;
       slow = clamp(slow + (dt > 0.024 ? 1 : -1), 0, 30);
       if (sz !== size || slow >= 24 && quality > MIN_Q && time < 8) {
@@ -2069,29 +2071,54 @@ void main(){
       finish();
     }
   }
-  try {
-    if (!setup())
+  let tries = 0;
+  function retry() {
+    if (over)
+      return;
+    cancelAnimationFrame(raf);
+    clearInterval(wait);
+    if (opened || ++tries > 4)
       return finish();
-    let waited = 0;
-    wait = setInterval(() => {
-      if (document.hidden)
-        return;
-      waited += 16;
-      if (waited > 15000)
-        return finish();
-      if (!compiled(Q))
-        return;
-      clearInterval(wait);
-      try {
-        start();
-        raf = requestAnimationFrame(frame);
-      } catch (e) {
-        console.error(e);
-        finish();
-      }
-    }, 16);
-  } catch (e) {
-    console.error(e);
-    finish();
+    const fresh = canvas.cloneNode(false);
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    T = {};
+    Q = M = F = atlas = late = gl = null;
+    frozen = false;
+    last = began = frames = slow = 0;
+    size = '';
+    wait = setTimeout(boot, 400);
   }
+  function boot() {
+    if (over)
+      return;
+    try {
+      if (!setup())
+        return retry();
+      let waited = 0;
+      wait = setInterval(() => {
+        if (document.hidden)
+          return;
+        waited += 16;
+        if (waited > 20000 || active && inMatch())
+          return finish();
+        if (!compiled(Q))
+          return;
+        clearInterval(wait);
+        const at = Math.max(0, time);
+        try {
+          start();
+          time = at;
+          raf = requestAnimationFrame(frame);
+        } catch (e) {
+          console.error(e);
+          retry();
+        }
+      }, 16);
+    } catch (e) {
+      console.error(e);
+      retry();
+    }
+  }
+  wait = setTimeout(boot, 0);
 })());
