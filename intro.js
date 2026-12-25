@@ -120,52 +120,6 @@
     const lose = gl && gl.getExtension('WEBGL_lose_context');
     if (lose)
       lose.loseContext();
-    if (time >= 0)
-      setTimeout(tip, 1000);
-  }
-  const TIP_KEY = 'extIntroTipOff';
-  let tipWaits = 0;
-  function tip() {
-    const get = k => {
-      try {
-        return localStorage.getItem(k);
-      } catch (_) {
-        return null;
-      }
-    };
-    const ov = document.getElementById('overlay');
-    if (get(TIP_KEY) === '1' || !ov || getComputedStyle(ov).display === 'none')
-      return;
-    if (document.getElementById('ext-tour') || !get('extTourDone') && tipWaits++ < 4)
-      return setTimeout(tip, 2000);
-    const el = document.createElement('div'), text = document.createElement('span'), ok = document.createElement('button');
-    el.id = 'ext-intro-tip';
-    el.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:2147483500;display:flex;align-items:center;gap:14px;max-width:92vw;box-sizing:border-box;padding:10px 12px 10px 18px;border-radius:12px;font:600 14px Nunito,sans-serif;color:#ece8fb;background:rgba(18,12,32,.92);border:1px solid rgba(205,200,228,.35);opacity:0;transition:opacity .3s';
-    text.textContent = 'You can turn the intro off: Settings > Menu > Disable Intro';
-    ok.type = 'button';
-    ok.textContent = 'Got it';
-    ok.style.cssText = 'all:unset;flex:none;padding:6px 14px;border-radius:8px;cursor:pointer;font:700 13px Nunito,sans-serif;color:#fff;background:rgba(84,58,140,.95)';
-    el.append(text, ok);
-    let gone = false;
-    const close = () => {
-      if (gone)
-        return;
-      gone = true;
-      el.style.opacity = 0;
-      setTimeout(() => el.remove(), 300);
-    };
-    ok.addEventListener('click', e => {
-      e.stopPropagation();
-      try {
-        localStorage.setItem(TIP_KEY, '1');
-      } catch (_) {
-      }
-      close();
-    });
-    root.appendChild(el);
-    void el.offsetWidth;
-    el.style.opacity = 1;
-    setTimeout(close, 9000);
   }
   const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
   const lerp = (a, b, t) => a + (b - a) * t;
