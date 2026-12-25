@@ -66,7 +66,7 @@
   box.append(css, btn);
   root.setAttribute('data-ext-intro', '');
   root.appendChild(box);
-  let raf = 0, over = false, opened = false, time = -1, gl = null, wait = 0;
+  let raf = 0, over = false, opened = false, time = -1, gl = null, par = null, wait = 0;
   const EVENTS = [
     'keydown',
     'keyup',
@@ -1646,7 +1646,7 @@ void main(){
       u_units: F.units
     };
     into(T.eye);
-    use(Q.eye, eye);
+    use(c.crack > 0 ? Q.eye : Q.calm, eye);
     quad();
     into(T.solid);
     if (shattered < 0.01) {
@@ -1937,18 +1937,46 @@ void main(){
     canvas.addEventListener('webglcontextlost', finish);
     const S = fs => program(SCREEN_VS, fs, ['in_pos']);
     Q = {
-      eye: S(EYE_FS),
-      solid: S(SOLID_FS),
+      calm: S(EYE_FS.replace(/vec4 ref1GlassFracture[\s\S]*?\n\}/, 'vec4 ref1GlassFracture(vec2 dp, float grow, float pupilR) { return vec4(0.0); }')),
       ascii: S(ASCII_FS),
       bloom: S(BLOOM_FS),
       blur: S(BLUR_FS),
       post: S(POST_FS),
       final: S(FINAL_FS),
-      plane: program(PLANE_VS, PLANE_FS, ['in_pos']),
+      plane: program(PLANE_VS, PLANE_FS, ['in_pos'])
+    };
+    par = gl.getExtension('KHR_parallel_shader_compile');
+    return true;
+  }
+  const compiled = set => !par || Object.values(set).every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR));
+  let late = null;
+  function compileLate() {
+    late = {
+      eye: program(SCREEN_VS, EYE_FS, ['in_pos']),
+      solid: program(SCREEN_VS, SOLID_FS, ['in_pos']),
       shard: program(SHARD_VS, SHARD_FS, ['in_local'].concat(BIND.slice(1))),
       burst: program(BURST_VS, BURST_FS, BIND_BURST)
     };
-    return true;
+  }
+  function finishLate() {
+    Object.values(late).forEach(check);
+    Object.assign(Q, late);
+    late = null;
+    M.shards = mesh(buildShards(), [
+      3,
+      3,
+      2,
+      3,
+      3,
+      3,
+      4
+    ]);
+    M.burst = mesh(buildBurst(), [
+      3,
+      3,
+      3,
+      4
+    ]);
   }
   function start() {
     Object.values(Q).forEach(check);
@@ -1964,22 +1992,7 @@ void main(){
         1,
         1
       ]), [2]),
-      dome: mesh(dv, [2], di),
-      shards: mesh(buildShards(), [
-        3,
-        3,
-        2,
-        3,
-        3,
-        3,
-        4
-      ]),
-      burst: mesh(buildBurst(), [
-        3,
-        3,
-        3,
-        4
-      ])
+      dome: mesh(dv, [2], di)
     };
     atlas = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, atlas);
@@ -1992,35 +2005,30 @@ void main(){
     if (!tune())
       return finish();
     time = 0;
+    compileLate();
   }
   function tune() {
     const px = new Uint8Array(4);
-    const cost = q => {
-      let best = Infinity;
-      quality = q;
-      layout();
-      for (let i = 0;; i++) {
-        const t0 = performance.now();
-        draw(T_DROP + 0.1);
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        if (i)
-          best = Math.min(best, performance.now() - t0);
-        if (best < 12 || i === 3)
-          return best;
-      }
-    };
-    const low = cost(MIN_Q);
-    if (low > 400)
+    let ms = Infinity;
+    quality = MIN_Q;
+    layout();
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now();
+      draw(1);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (i)
+        ms = Math.min(ms, performance.now() - t0);
+      if (i && (ms < 6 || ms > 150))
+        break;
+    }
+    if (ms > 400)
       return false;
-    if (low < 12) {
-      const mid = cost(0.7), k = Math.max(0.01, (mid - low) / (0.49 - MIN_Q * MIN_Q)), base = Math.max(0, low - k * MIN_Q * MIN_Q);
-      quality = clamp(Math.sqrt(Math.max(0, 9 - base) / k), MIN_Q, 1.25);
-    } else
-      quality = MIN_Q;
+    quality = ms < 3 ? 1.25 : clamp(MIN_Q * Math.sqrt(9 / ms), MIN_Q, 1.25);
     layout();
     return true;
   }
-  let last = 0, slow = 0, size = '';
+  const HOLD = 7.6;
+  let last = 0, slow = 0, held = 0, size = '';
   function frame(now) {
     if (over)
       return;
@@ -2039,6 +2047,12 @@ void main(){
         slow = 0;
       }
       time += Math.min(dt, 0.25);
+      if (late && time >= T_CLOSED && (compiled(late) || held > 10))
+        finishLate();
+      if (late && time > HOLD) {
+        held += time - HOLD;
+        time = HOLD;
+      }
       if (time >= T_END)
         return finish();
       draw(time);
@@ -2058,15 +2072,14 @@ void main(){
   try {
     if (!setup())
       return finish();
-    const par = gl.getExtension('KHR_parallel_shader_compile');
     let waited = 0;
     wait = setInterval(() => {
       if (document.hidden)
         return;
-      waited += 50;
+      waited += 16;
       if (waited > 15000)
         return finish();
-      if (par && !Object.values(Q).every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR)))
+      if (!compiled(Q))
         return;
       clearInterval(wait);
       try {
@@ -2076,7 +2089,7 @@ void main(){
         console.error(e);
         finish();
       }
-    }, 50);
+    }, 16);
   } catch (e) {
     console.error(e);
     finish();
