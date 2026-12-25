@@ -697,7 +697,7 @@
   let sock = null, progress = -1, burst = false, timer = 0;
   const on = () => {
     try {
-      return localStorage.getItem(KEY) === '1';
+      return localStorage.getItem(KEY) === '1' || localStorage.getItem('extXpFarm') === '1';
     } catch (err) {
       return false;
     }
@@ -767,6 +767,113 @@
     if (hook())
       clearInterval(t);
   }, 200);
+})());
+((() => {
+  if (window.__extFarmHooked)
+    return;
+  window.__extFarmHooked = true;
+  const KEY = 'extXpFarm', SPLIT_MS = 500, FEED_MS = 2000;
+  let running = false, lastSplit = 0, lastFeed = 0, badge = null;
+  let pinned = null;
+  const on = () => {
+    try {
+      return localStorage.getItem(KEY) === '1';
+    } catch (err) {
+      return false;
+    }
+  };
+  const ready = g => !!(g && g.Rd && g.Ua && !g.Qa && g.eb && g.eb.cb && g.wh && g.wh.readyState === 1);
+  const alive = g => ready(g) && !!(g.ra && g.ra.Td);
+  function mark(show) {
+    if (!show) {
+      if (badge)
+        badge.remove();
+      badge = null;
+      return;
+    }
+    if (badge && badge.isConnected)
+      return;
+    if (!document.body)
+      return;
+    badge = document.createElement('div');
+    badge.textContent = 'XP farm is on';
+    badge.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147482000;pointer-events:none;padding:4px 14px;border-radius:999px;font:700 13px Nunito,sans-serif;color:#fff;background:rgba(17,17,17,.6);border:1px solid rgba(255,255,255,.18)';
+    document.body.appendChild(badge);
+  }
+  function centre(g) {
+    let x = 0, y = 0, w = 0;
+    for (const id in g.Nf || {}) {
+      const c = g.Mf && g.Mf[id], m = c ? c.Jf * c.Jf : 0;
+      if (!(m > 0) || !Number.isFinite(m + c.Hf + c.If))
+        continue;
+      x += c.Hf * m;
+      y += c.If * m;
+      w += m;
+    }
+    return w ? {
+      x: Math.round(x / w),
+      y: Math.round(y / w)
+    } : null;
+  }
+  function pin(g) {
+    if (pinned && pinned.g === g)
+      return true;
+    unpin();
+    const at = centre(g);
+    if (!at || typeof g.ge !== 'function')
+      return false;
+    pinned = {
+      g,
+      ge: g.ge,
+      ...at
+    };
+    const p = pinned;
+    g.ge = function () {
+      if (!g.Ae)
+        return;
+      g.Ae.Ha = p.x;
+      g.Ae.Ia = p.y;
+    };
+    return true;
+  }
+  function unpin() {
+    if (pinned)
+      pinned.g.ge = pinned.ge;
+    pinned = null;
+  }
+  function tick() {
+    const g = window.__extGame, want = on();
+    mark(want);
+    try {
+      if (want && alive(g)) {
+        if (!pin(g))
+          return;
+        running = true;
+        if (g.je)
+          g.Rd.ee(false);
+        const now = Date.now();
+        if (now - lastSplit < SPLIT_MS)
+          return;
+        lastSplit = now;
+        if (now - lastFeed >= FEED_MS) {
+          lastFeed = now;
+          g.Rd.be(true);
+        }
+        g.Rd.ne(6);
+      } else if (running) {
+        running = false;
+        lastFeed = 0;
+        unpin();
+        if (!ready(g))
+          return;
+        g.Rd.be(false);
+        if (g.bh && g.bh.showMenu)
+          g.Rd.ee(true);
+      }
+    } catch (err) {
+    }
+  }
+  setInterval(tick, 100);
 })());
 ((() => {
   if (window.__extEjectHooked)
