@@ -266,7 +266,8 @@ html.ext-font-dancing body{letter-spacing:.01em}
     });
     cont.prepend(extSub('menu', 'Menu', [
       row,
-      fontRow(refRow)
+      fontRow(refRow),
+      switchRow(refRow, 'Disable Intro ', 'extIntroOff', 'Do not play the eye animation when the game is opened')
     ], true), extSub('hud', 'Chat & HUD', [
       bindRow(refRow, 'Hide Chat ', BIND_KEY),
       hudRow(refRow)
@@ -834,7 +835,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     root.classList.toggle('ext-playing', !shown);
     if (!current.bg)
       BG.remove();
-    else if (shown)
+    else if (shown && root.getAttribute('data-ext-intro') !== '')
       BG.play(overlay(), current);
     else
       BG.stop();
@@ -843,6 +844,10 @@ html.ext-font-dancing body{letter-spacing:.01em}
   }
   let watched = null;
   const ovObserver = new MutationObserver(sync);
+  new MutationObserver(sync).observe(root, {
+    attributes: true,
+    attributeFilter: ['data-ext-intro']
+  });
   function watchOverlay() {
     const ov = overlay();
     if (!ov || ov === watched)
@@ -1258,6 +1263,7 @@ html.ext-font-dancing body{letter-spacing:.01em}
     row.appendChild(sel);
     return row;
   }
+  const introOn = () => root.hasAttribute('data-ext-intro');
   let menuWasShown = false, blocksEntered = false;
   function enterBlocks() {
     const ov = overlay();
@@ -1679,6 +1685,8 @@ void main(){
     const firstEnter = () => {
       if (blocksEntered)
         return;
+      if (introOn())
+        return requestAnimationFrame(firstEnter);
       const ov = overlay();
       const ready = menuShown() && ov && [...ov.querySelectorAll('.fade-box')].some(b => b.getBoundingClientRect().width > 0);
       if (ready) {
@@ -1689,15 +1697,16 @@ void main(){
         requestAnimationFrame(firstEnter);
     };
     requestAnimationFrame(firstEnter);
-    setTimeout(() => {
+    const enterAnyway = () => introOn() ? setTimeout(enterAnyway, 500) : setTimeout(() => {
       blocksEntered = true;
       root.classList.add('ext-entered');
     }, 5000);
+    enterAnyway();
     setInterval(() => {
       watchOverlay();
       mountExt();
       const shownNow = menuShown();
-      if (shownNow && !menuWasShown && !blocksEntered) {
+      if (shownNow && !menuWasShown && !blocksEntered && !introOn()) {
         blocksEntered = true;
         setTimeout(enterBlocks, 30);
       }
@@ -1707,7 +1716,7 @@ void main(){
           mountTab();
         mountTag();
         mountSpecular();
-        if (ready && !tourEl && !ls2(TOUR_KEY)) {
+        if (ready && !tourEl && !ls2(TOUR_KEY) && !document.getElementById('ext-intro')) {
           tourWait = tourWait || Date.now();
           if (Date.now() - tourWait > 1500)
             startTour();
